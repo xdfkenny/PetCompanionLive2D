@@ -2,7 +2,8 @@
 
 <p align="center">
   <a href="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18+-339933.svg" alt="Node.js 18+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20(app%20code)-blue.svg" alt="License: MIT" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18%2B-339933.svg" alt="Node.js 18+" /></a>
   <a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/Electron-33-47848F.svg" alt="Electron 33" /></a>
   <a href="https://www.live2d.com/"><img src="https://img.shields.io/badge/Live2D-Cubism%204-ff69b4.svg" alt="Live2D Cubism 4" /></a>
 </p>
@@ -10,6 +11,24 @@
 > Frameless, transparent Live2D desktop companion powered by OpenAI-compatible and Anthropic AI agents.
 
 **PetCompanionLive2D** floats a Live2D Cubism 4 character directly over your desktop (or in a browser tab). A zero-dependency Node.js server serves local Live2D models, proxies chat and model-list requests to OpenAI-compatible or Anthropic endpoints, and drives expressions and motions from AI-emitted `[emotion:<tag>]` markers.
+
+<p align="center">
+  <img src="docs/screenshots/desktop-hero.png" width="920" alt="PetCompanionLive2D floating transparently over a desktop" />
+</p>
+
+---
+
+## Avatar showcase
+
+All eight character manifests in [`characters/`](characters/) rendered live in PetCompanionLive2D (Live2D model binaries are **not** bundled in this repository; see [Avatar credits & licenses](#avatar-credits--licenses)):
+
+| Ellen Joe (`ellen`) | 藿藿 / Huohuo (`huohuo`) | 大肥鱼 / DeepSeek (`deepseek`) | Retrynow Miku (`miku`) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/avatar-ellen.png" width="210" alt="Ellen Joe" /> | <img src="docs/screenshots/avatar-huohuo.png" width="210" alt="Huohuo" /> | <img src="docs/screenshots/avatar-deepseek.png" width="210" alt="DeepSeek Da Fei Yu" /> | <img src="docs/screenshots/avatar-miku.png" width="210" alt="Retrynow Miku" /> |
+
+| 神宫白子 / Shirako (`shirako`) | 11月椿 / Tsubaki (`tsubaki`) | 薇薇安 / Vivian (`vivian`) | 八千代辉夜姬 / Yachiyo (`yachiyo`) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/avatar-shirako.png" width="210" alt="Jingu Shirako" /> | <img src="docs/screenshots/avatar-tsubaki.png" width="210" alt="Tsubaki" /> | <img src="docs/screenshots/avatar-vivian.png" width="210" alt="Vivian" /> | <img src="docs/screenshots/avatar-yachiyo.png" width="210" alt="Tsukimi Yachiyo" /> |
 
 ---
 
@@ -60,11 +79,13 @@ public/
   index.html / style.css / main.js        main companion canvas, bubble, chat bar, expression controller
   settings.html / settings.js             separate settings window with character portrait grid
   vendor/                                 vendored pixi.js, pixi-live2d-display (cubism4), Cubism Core
+docs/screenshots/         desktop hero and per-avatar Live2D showcase captures
 test/
   server.test.js          automated HTTP integration tests for characters, mock/OpenAI/Anthropic proxy, security
   stub-provider.js        standalone local fake OpenAI + Anthropic server on :9991
 DESIGN.md                 visual tokens, typography, and motion specification
 PRODUCT.md                product framing and UX constraints
+LICENSE                   MIT License for application source code (third-party notices below)
 run.bat / start.bat / start-browser.bat   Windows launchers
 ```
 
@@ -110,6 +131,34 @@ npm run app             # or run.bat on Windows
 | API integration tests | `npm test` (`node --test test/server.test.js`) |
 | Syntax check | `node --check server.js && node --check electron/main.js && node --check electron/preload.js` |
 | Manual stub provider | `node test/stub-provider.js` (listens on `http://localhost:9991`) |
+
+---
+
+## Avatar credits & licenses
+
+> [!IMPORTANT]
+> **No Live2D model binaries are redistributed in this repository.** Only JSON character configuration manifests (`characters/*.json`) and preview screenshots are included. Download each model directly from its original creator's official distribution channel and follow their terms of use.
+
+| Avatar (`id`) | Character IP | Model Art & Rig Credits | License / Terms of Use |
+|---|---|---|---|
+| **Ellen Joe / 艾莲·乔** (`ellen`) | *Zenless Zone Zero* — © miHoYo / HoYoverse | Art & Rig: **神宫凉子** (Bilibili UID `13737731`) | Free fan-made release. Strictly non-commercial entertainment only; no resale, no modification, no secondary distribution, no monetized streaming. Subject to miHoYo fan-creation guidelines. |
+| **藿藿 / Huohuo** (`huohuo`) | *Honkai: Star Rail* — © miHoYo / HoYoverse | Art: **伊白EX** · Rig & Showcase: **白狸Baily** (`@Baily_ovo`, [Bilibili](https://space.bilibili.com/27421812)) | Free fan-made release. Non-commercial use only; no monetized streaming, no secondary distribution, no political use. Subject to miHoYo fan-creation guidelines. |
+| **神宫白子 / Jingu Shirako** (`shirako`) | Original persona by **神宫凉子** | Art & Rig: **神宫凉子** (Bilibili UID `13737731`) | Free community release. Personal non-commercial use only; no resale or redistribution. |
+| **大肥鱼 / Da Fei Yu** (`deepseek`) | DeepSeek community whale-girl persona | Community free Live2D model | Free community release. Personal non-commercial use only; no resale or redistribution. |
+| **Retrynow Miku / いますぐミク** (`miku`) | *Hatsune Miku* — © Crypton Future Media, INC. | Community fan-made VTube Studio Live2D model ("Retry Now" meme) | Fan-made non-commercial release. Subject to Crypton Future Media / [Piapro Character License (PCL)](https://piapro.jp/license/pcl/summary). |
+| **11月椿 / Tsubaki** (`tsubaki`) | Original community model (`11月椿`) | Community free Live2D release | Free release (*免费模型、免费发布，禁止转手、倒卖*). Strictly non-commercial; no resale or redistribution. |
+| **薇薇安 / Vivian** (`vivian`) | *Zenless Zone Zero* — © miHoYo / HoYoverse | Community fan-made Live2D model | Free fan-made release. Non-commercial personal use only; subject to miHoYo fan-creation guidelines. |
+| **八千代辉夜姬 / Tsukimi Yachiyo** (`yachiyo`) | *超時空輝耀姬!* — **雪熊企划** (Snow Bear Project) | **雪熊企划** (Snow Bear Project) | Free community release. Personal non-commercial use only; no resale or redistribution. |
+
+---
+
+## Runtime & third-party licenses
+
+- **Application source code** (`server.js`, `electron/`, `public/main.js`, `public/settings.js`, `characters/*.json`, `test/`): [MIT License](LICENSE).
+- **[PixiJS](https://pixijs.com/)** (`public/vendor/pixi.min.js`): MIT License.
+- **[pixi-live2d-display](https://github.com/guansss/pixi-live2d-display)** (`public/vendor/pixi-live2d-display-cubism4.min.js`): MIT License.
+- **[Live2D Cubism SDK Core](https://www.live2d.com/en/sdk/license/)** (`public/vendor/live2dcubismcore.min.js`): © Live2D Inc. — subject to the Live2D Proprietary Software License Agreement.
+- **[Electron](https://www.electronjs.org/)**: MIT License.
 
 ---
 
