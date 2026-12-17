@@ -1,189 +1,125 @@
-# Live2D VTuber App
+# PetCompanionLive2D
 
-A simple desktop VTuber app: a Live2D character lives in your browser, chats
-with you through an AI agent (OpenAI-compatible **or** Anthropic APIs), shows
-her replies in a speech bubble, and plays her own Live2D expressions and
-motions based on the emotion she picks.
+<p align="center">
+  <a href="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18+-339933.svg" alt="Node.js 18+" /></a>
+  <a href="https://www.electronjs.org/"><img src="https://img.shields.io/badge/Electron-33-47848F.svg" alt="Electron 33" /></a>
+  <a href="https://www.live2d.com/"><img src="https://img.shields.io/badge/Live2D-Cubism%204-ff69b4.svg" alt="Live2D Cubism 4" /></a>
+</p>
 
-Characters: **Ellen Joe (艾莲·乔)** (Zenless Zone Zero), **大肥鱼** (the DeepSeek
-whale-girl persona) and **神宫白子** — model folders live in `../models/`, served
-directly from there (no files copied).
+> Frameless, transparent Live2D desktop companion powered by OpenAI-compatible and Anthropic AI agents.
+
+**PetCompanionLive2D** floats a Live2D Cubism 4 character directly over your desktop (or in a browser tab). A zero-dependency Node.js server serves local Live2D models, proxies chat and model-list requests to OpenAI-compatible or Anthropic endpoints, and drives expressions and motions from AI-emitted `[emotion:<tag>]` markers.
 
 ---
 
-## Quick start
+## Features
 
-**Desktop app (recommended)** — frameless, transparent, always-on-top window;
-the character floats directly on your desktop:
+- **Frameless transparent desktop shell** — Electron 33 always-on-top window with click-through chrome, drag-anywhere movement, auto-fading controls, and a separate live-synced settings window.
+- **Multi-provider AI proxy** — supports any **OpenAI-compatible** endpoint (OpenAI, DeepSeek, Moonshot, Ollama, one-api), **Anthropic**, an optional server-side `free` provider configured via environment variables, and a built-in **Mock** provider for offline testing.
+- **Emotion-driven Live2D controller** — parses `[emotion:<tag>]` tags from assistant replies and drives raw `.exp3.json` parameters per frame via `beforeModelUpdate` (working around `pixi-live2d-display`'s Cubism 4 expression bug), with an optional `defaultExpression` base layer for model watermark toggles.
+- **Screen vision (desktop mode)** — on-demand screen glance button and optional periodic screen watching (every 75 s) using multimodal models with an expanded token budget.
+- **Character & mood system** — JSON character manifests (`characters/*.json`) with portrait grids, automatic `preview.png` snapshot capture, mood overlays, reply length caps, camera zoom presets, and trilingual UI/reply support (English, Español, 中文).
+- **Zero-dependency HTTP server** — `server.js` runs on bare Node.js 18+ with strict path-traversal containment on both `/models/<id>/` and static assets.
 
-```bat
-run.bat        (or start.bat — same thing)
+---
+
+## Architecture
+
+```mermaid
+graph LR
+  subgraph Electron ["Electron 33 Desktop Shell (or Browser)"]
+    UI[public/main.js · PixiJS + Cubism 4]
+    SET[public/settings.js · Settings Window]
+  end
+  subgraph Server ["server.js · Node.js :8787"]
+    API[/api/characters · /api/models · /api/chat]
+    MOD[/models/:id/* · static Live2D assets]
+  end
+  AI[OpenAI-compatible / Anthropic / Mock]
+  DISK[(../models/* + characters/*.json)]
+
+  UI <-->|HTTP / JSON| API
+  SET <-->|BroadcastChannel + HTTP| API
+  UI -->|model3 / moc3 / exp3| MOD
+  MOD --- DISK
+  API -->|server-side proxy| AI
 ```
 
-or `npm run app` (Electron 33 — already installed in `node_modules`).
+---
 
-The window has no taskbar chrome: **drag the character or name tag** to move
-it, ✕ (bottom bar) closes, ⚙ opens the AI settings. It stays above other
-windows. The greeting message follows the selected UI language.
+## Repository layout
 
-**Browser mode** (also works fine):
-
-```bat
-start-browser.bat
+```text
+electron/
+  main.js                 Electron shell: transparent always-on-top window, IPC drag/close, single-instance lock
+  preload.js              contextBridge API for window drag, close, and screen capture
+server.js                 zero-dependency Node server: static UI, /models/<id>/*, /api/chat, /api/models
+characters/*.json         character manifests (personality, speaking style, emotions, relative modelDir)
+public/
+  index.html / style.css / main.js        main companion canvas, bubble, chat bar, expression controller
+  settings.html / settings.js             separate settings window with character portrait grid
+  vendor/                                 vendored pixi.js, pixi-live2d-display (cubism4), Cubism Core
+test/
+  server.test.js          automated HTTP integration tests for characters, mock/OpenAI/Anthropic proxy, security
+  stub-provider.js        standalone local fake OpenAI + Anthropic server on :9991
+DESIGN.md                 visual tokens, typography, and motion specification
+PRODUCT.md                product framing and UX constraints
+run.bat / start.bat / start-browser.bat   Windows launchers
 ```
 
-Then open **http://localhost:8787**. Requires Node.js 18+ (tested on 22).
-No npm install needed for browser mode — zero dependencies; only the desktop
-mode uses the bundled Electron.
+---
 
-## Configuration (⚙ button — opens its own settings window)
+## Getting started
 
-The ⚙ button opens settings in a **separate window** so you can manage them
-while watching the character. Changes apply instantly over a live channel:
-switching character swaps the model immediately.
+### Prerequisites
 
-The **Character selector is an image grid** — every model shows its portrait
-(the artist's preview image when the folder has one, otherwise a snapshot is
-generated automatically and saved as `preview.png` in the model folder).
+| Tool | Version | Used for |
+|---|---|---|
+| Node.js | 18+ (tested on 22) | HTTP server (`server.js`) and integration tests |
+| Electron | 33 (`npm install`) | desktop transparent window mode (optional for browser mode) |
+| Live2D Cubism 4 models | user-supplied | placed in `../models/<ModelFolder>/` (not committed in repo) |
 
-| Field | What it does |
+### Run locally
+
+```bash
+git clone https://github.com/xdfkenny/PetCompanionLive2D.git && cd PetCompanionLive2D
+
+# Browser mode (zero dependencies)
+npm start               # serves http://localhost:8787
+
+# Desktop mode (frameless transparent overlay)
+npm install
+npm run app             # or run.bat on Windows
+```
+
+> [!TIP]
+> To enable the optional server-side `free` provider without exposing keys to the browser, set `FREE_PROVIDER_API_KEY` (and optionally `FREE_PROVIDER_BASE_URL` / `FREE_PROVIDER_MODEL`) in your environment before starting the server. Otherwise select **OpenAI-compatible**, **Anthropic**, or **Mock** in Settings.
+
+### Adding a Live2D model
+
+1. Drop your Cubism 4 model folder into `../models/<FolderName>/` alongside this directory.
+2. Copy any manifest in `characters/` (e.g., `characters/ellen.json`), set `id`, `modelDir`, `modelFile`, `personality`, and `emotions`, and reload — no server restart required.
+
+---
+
+## Development
+
+| Area | Command |
 |---|---|
-| Provider | **`Free ✨`** (default — built-in free AI, zero setup, works out of the box), `OpenAI-compatible` (api.openai.com, DeepSeek, Moonshot, one-api, Ollama, …), `Anthropic`, or `Mock` (offline test) |
-| API base URL / key / Model | Only shown for non-free providers. OpenAI-style URLs include `/v1`; Anthropic style is the bare host (a trailing `/v1` is handled too). Keys are stored in your browser's localStorage and proxied server-side. "Fetch models" pulls the model list through the local server. |
-| Character | Switches the Live2D model + personality (see below). |
-| Mood | Extra personality layer on top of the character's base mood: Normal / Happy / Sad / Angry / Bored / Hot (in heat) / Sleepy / Excited — changes how she replies while staying in character. |
-| Answer length | Short (1–2 sentences, ~25 words), Medium (2–4 sentences), Long (a short paragraph). Caps `max_tokens` accordingly. |
-| View | Camera preset like a VTuber: Full body / Half body / Bust up / Face close-up. |
-| Language | UI language **and** the character's reply language: Auto (match what you write), English, Español, 中文. |
+| API integration tests | `npm test` (`node --test test/server.test.js`) |
+| Syntax check | `node --check server.js && node --check electron/main.js && node --check electron/preload.js` |
+| Manual stub provider | `node test/stub-provider.js` (listens on `http://localhost:9991`) |
 
-Settings are saved automatically. All UI text switches language instantly.
+---
 
-## Chat & behavior
+## Documentation
 
-- Type in the bar at the bottom and press Enter / Send. All controls
-  (input, buttons, name tag) fade away when the cursor leaves the window and
-  come back when it enters.
-- The AI is instructed (system prompt) to stay in character, follow the
-  selected mood + length + language, and to **tag every reply with one
-  emotion** from the character's list, e.g. `[emotion:shock] Eh?! Say that again.`
-- The app parses the tag, plays the matching Live2D **expression** plus a
-  random **motion**, and the rest of the reply is typed into the speech bubble.
-- **Expressions are controlled by the character only** — the user cannot
-  trigger them by hand; they fire from the AI's emotion tags.
-- Drag anywhere on the character to move the window.
-- Recent chat history (last 12 messages) is sent for context.
+- [`DESIGN.md`](DESIGN.md) — color palette, scrims, typography, and motion tokens.
+- [`PRODUCT.md`](PRODUCT.md) — interaction model and companion behavior rules.
 
-### About the watermark
+---
 
-This model ships with an always-visible anti-theft watermark. The artist
-built a switch for it: the `shuiyin` expression (sets `Paramheadxy = 30`).
-The app applies that expression as an **always-on base layer** under every
-emotion, so the watermark stays hidden while expressions still work. Set
-`"defaultExpression"` in the character config to enable this for other models
-(omit it for models without a watermark).
-
-### Screen vision (desktop app only)
-
-She can **see your screen** and comment on what you are doing:
-
-- **👀 button** (bottom bar) — asks her to look at the screen right now and
-  react in character to whatever is on it (games, videos, code, tabs…).
-- **Watch my screen** (settings, on by default) — every 75 s she glances at a
-  screenshot and speaks up *only* when there is something worth commenting on.
-- Vision replies use the same character/mood/emotion system (the emotion tag
-  still drives her expression). Requires a vision-capable model — the built-in
-  free provider supports it; other providers need a multimodal model
-  (gpt-4o, claude, gemini…). Vision requests use a larger token budget
-  (reasoning models think before answering, ~20-50 s).
-
-## Adding a new character (e.g. 大肥鱼 later)
-
-1. Drop the model folder into `../models/` next to this app (e.g. `../models/DaFeiYu/`).
-2. Copy `characters/ellen.json` to `characters/dafeiyu.json` and edit:
-
-```jsonc
-{
-  "id": "dafeiyu",                       // unique, used in the UI + model URLs
-  "name": "大肥鱼",
-  "nameAlt": "",
-  "role": "...",                          // who she is
-  "modelDir": "../models/DaFeiYu",        // relative to this app folder (or absolute)
-  "modelFile": "model.model3.json",       // relative to modelDir
-  "greeting": "...",                      // shown in the bubble on load
-  "maxTokens": 120,                       // reply length cap
-  "temperature": 0.9,
-  "defaultExpression": null,              // e.g. "shuiyin" if the model has a watermark switch
-  "personality": "...",                   // mood & how she should behave — goes into the system prompt
-  "speakingStyle": "...",                 // sentence length, quirks, language habits
-  "emotions": [                           // what the AI can pick from
-    { "tag": "neutral",  "expression": null,   "desc": "calm resting face", "useForAI": false },
-    { "tag": "happy",    "expression": "smile", "desc": "happy, pleased" }
-    // tag: the id the AI writes; expression: the .exp3.json Name from the model3.json
-  ]
-}
-```
-
-3. Refresh the page — the character appears in the dropdown. No restart needed.
-
-Tip: to find out what each expression looks like, use the number keys while
-watching the model, then write the descriptions in `emotions` accordingly —
-the AI relies on those descriptions to pick the right mood.
-
-## Project layout
-
-```
-vtuber-app/
-├── electron/main.js         Electron shell: frameless transparent always-on-top window
-│                           (runs server.js in-process; IPC window dragging; single instance)
-├── electron/preload.js      Secure bridge for drag/close from the page
-├── server.js               Zero-dependency Node server:
-│                           - serves public/ (the app)
-│                           - serves each character's Live2D files at /models/<id>/…
-│                           - proxies /api/chat + /api/models to OpenAI/Anthropic
-│                           - built-in FREE provider (credentials stay server-side)
-│                           - "mock" provider for offline testing
-├── characters/*.json       One config per character (personality + emotions + paths)
-├── public/
-│   ├── index.html / style.css / main.js   (trilingual UI: EN / ES / ZH)
-│   └── vendor/             pixi.js 6.5.10 + pixi-live2d-display (cubism4) + Cubism Core
-├── test/stub-provider.js   Local fake OpenAI/Anthropic server for testing the proxy
-├── run.bat                 Launch the desktop app (Windows) — start.bat is identical
-└── start-browser.bat       Launch browser mode (Windows)
-```
-
-### Notes on the Live2D runtime
-
-- Model rendering uses `pixi-live2d-display` 0.4.0 (Cubism 4 build) + the
-  official Cubism Core — all vendored locally, no CDN needed at runtime.
-- That plugin has a bug where Cubism-4 expression files are parsed with an
-  empty parameter list (expressions never actually reach the model). `main.js`
-  works around it with a small custom expression controller that loads the raw
-  `.exp3.json` files and applies their parameters every frame via the
-  internal model's `beforeModelUpdate` event. It also layers the
-  `defaultExpression` (watermark hide) under the active emotion.
-- Idle motions kept in an unnamed motion group (like this model's
-  `Motions: { "" }`) are aliased to the `Idle` group so they loop automatically.
-- The page exposes a `window.__vtuber` hook (`applyEmotion`, `showBubble`, …) for automation.
-
-## Testing without an API key
-
-1. Provider → **Mock (offline test, no key)** → Fetch models → pick one.
-2. Chat — the mock replies with rotating emotion-tagged lines so you can see
-   expressions, motions and the bubble working.
-
-For proxy testing without touching real APIs:
-
-```bat
-node test\stub-provider.js   &:: fake provider on http://localhost:9991
-```
-
-Then set base URL to `http://localhost:9991/v1` (OpenAI-compatible) or
-`http://localhost:9991` (Anthropic) with any key.
-
-## Roadmap (as agreed)
-
-- [x] Chat-driven replies, expressions, motions, speech bubble
-- [x] OpenAI-compatible + Anthropic providers, model list by request
-- [x] Ellen Joe character with ZZZ personality
-- [ ] Voice recognition (speech → text input)
-- [ ] 大肥鱼 (DeepSeek) character
+<p align="center">
+  <sub>PetCompanionLive2D · Transparent Live2D desktop companion with AI-driven expressions.</sub>
+</p>
