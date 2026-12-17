@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live2D VTuber</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦈</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- speech bubble over the model -->
+  <div id="bubble" class="bubble hidden">
+    <span id="bubble-text"></span>
+  </div>
+
+  <!-- chat input + window controls (auto-hide when the cursor leaves) -->
+  <form id="chat-form" autocomplete="off">
+    <input id="chat-input" type="text" placeholder="Say something…" maxlength="500" />
+    <button id="send-btn" type="submit">Send</button>
+    <button id="peek-btn" class="electron-only" type="button" title="What do you see?">👀</button>
+    <button id="gear" type="button" title="AI settings">⚙</button>
+    <button id="close-app" class="electron-only" type="button" title="Close">&#10005;</button>
+  </form>
+
+
+  <script src="vendor/live2dcubismcore.min.js"></script>
+  <script src="vendor/pixi.min.js"></script>
+  <script src="vendor/pixi-live2d-display-cubism4.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

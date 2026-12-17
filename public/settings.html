@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Settings — Live2D VTuber</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="settings-page">
+  <div class="settings-wrap">
+    <h1 data-i18n="settings">AI Settings</h1>
+
+    <h2 data-i18n="character">Character</h2>
+    <div id="char-grid"></div>
+
+    <label data-i18n="provider">Provider</label>
+    <select id="provider">
+      <option value="free" data-i18n="free">Free ✨ (default)</option>
+      <option value="openai" data-i18n="openai">OpenAI-compatible</option>
+      <option value="anthropic" data-i18n="anthropic">Anthropic</option>
+      <option value="mock" data-i18n="mock">Mock (offline test)</option>
+    </select>
+
+    <div id="provider-fields">
+      <label data-i18n="baseUrl">API base URL</label>
+      <input id="base-url" type="text" spellcheck="false" placeholder="https://api.openai.com/v1" />
+
+      <label data-i18n="apiKey">API key</label>
+      <input id="api-key" type="password" spellcheck="false" placeholder="sk-…" />
+
+      <div class="row">
+        <button id="fetch-models" type="button" data-i18n="fetchModels">Fetch models</button>
+        <span id="api-status"></span>
+      </div>
+
+      <label><span data-i18n="model">Model</span> <small data-i18n="modelHint">(fetched from the API — or type one)</small></label>
+      <input id="model" list="model-list" type="text" spellcheck="false" placeholder="gpt-4o-mini / claude-sonnet-4-5…" />
+      <datalist id="model-list"></datalist>
+    </div>
+
+    <label data-i18n="mood">Mood (extra personality)</label>
+    <select id="mood">
+      <option value="normal" data-i18n="moodNormal">Normal</option>
+      <option value="happy" data-i18n="moodHappy">Happy</option>
+      <option value="sad" data-i18n="moodSad">Sad</option>
+      <option value="angry" data-i18n="moodAngry">Angry</option>
+      <option value="bored" data-i18n="moodBored">Bored</option>
+      <option value="hot" data-i18n="moodHot">Hot (in heat)</option>
+      <option value="sleepy" data-i18n="moodSleepy">Sleepy</option>
+      <option value="excited" data-i18n="moodExcited">Excited</option>
+    </select>
+
+    <label data-i18n="length">Answer length</label>
+    <select id="length">
+      <option value="short" data-i18n="lenShort">Short</option>
+      <option value="medium" data-i18n="lenMedium">Medium</option>
+      <option value="long" data-i18n="lenLong">Long</option>
+    </select>
+
+    <label data-i18n="view">View</label>
+    <select id="zoom">
+      <option value="full" data-i18n="viewFull">Full body</option>
+      <option value="half" data-i18n="viewHalf">Half body</option>
+      <option value="bust" data-i18n="viewBust">Bust up</option>
+      <option value="face" data-i18n="viewFace">Face close-up</option>
+    </select>
+
+    <label data-i18n="language">Language</label>
+    <select id="lang">
+      <option value="auto" data-i18n="langAuto">Auto (match user)</option>
+      <option value="en" data-i18n="langEn">English</option>
+      <option value="es" data-i18n="langEs">Español</option>
+      <option value="zh" data-i18n="langZh">中文</option>
+    </select>
+
+    <label data-i18n="watch" class="electron-only">Watch my screen</label>
+    <select id="watch" class="electron-only">
+      <option value="on" data-i18n="watchOn">On — comments on what you do</option>
+      <option value="off" data-i18n="watchOff">Off</option>
+    </select>
+
+    <p class="note" data-i18n="noteLive">Changes apply instantly in the companion window.</p>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
