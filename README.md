@@ -20,7 +20,7 @@
 
 ## Avatar showcase
 
-All eight character manifests in [`characters/`](characters/) rendered live in PetCompanionLive2D (Live2D model binaries are **not** bundled in this repository; see [Avatar credits & licenses](#avatar-credits--licenses)):
+All twelve character manifests in [`characters/`](characters/) rendered live in PetCompanionLive2D (Live2D model binaries are **not** bundled in this repository; see [Avatar credits & licenses](#avatar-credits--licenses)):
 
 | Ellen Joe (`ellen`) | 藿藿 / Huohuo (`huohuo`) | 大肥鱼 / DeepSeek (`deepseek`) | Retrynow Miku (`miku`) |
 | :---: | :---: | :---: | :---: |
@@ -29,6 +29,10 @@ All eight character manifests in [`characters/`](characters/) rendered live in P
 | 神宫白子 / Shirako (`shirako`) | 11月椿 / Tsubaki (`tsubaki`) | 薇薇安 / Vivian (`vivian`) | 八千代辉夜姬 / Yachiyo (`yachiyo`) |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/avatar-shirako.png" width="210" alt="Jingu Shirako" /> | <img src="docs/screenshots/avatar-tsubaki.png" width="210" alt="Tsubaki" /> | <img src="docs/screenshots/avatar-vivian.png" width="210" alt="Vivian" /> | <img src="docs/screenshots/avatar-yachiyo.png" width="210" alt="Tsukimi Yachiyo" /> |
+
+| Narielle (`narielle`) | Allium (`allium`) | 魔女 / SnowBear Witch (`witch`) | ellot (`ellot`) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/avatar-narielle.png" width="210" alt="Narielle" /> | <img src="docs/screenshots/avatar-allium.png" width="210" alt="Allium" /> | <img src="docs/screenshots/avatar-witch.png" width="210" alt="SnowBear Witch" /> | <img src="docs/screenshots/avatar-ellot.png" width="210" alt="ellot" /> |
 
 ---
 
@@ -149,6 +153,10 @@ npm run app             # or run.bat on Windows
 | **11月椿 / Tsubaki** (`tsubaki`) | Original community model (`11月椿`) | Community free Live2D release | Free release (*免费模型、免费发布，禁止转手、倒卖*). Strictly non-commercial; no resale or redistribution. |
 | **薇薇安 / Vivian** (`vivian`) | *Zenless Zone Zero* — © miHoYo / HoYoverse | Community fan-made Live2D model | Free fan-made release. Non-commercial personal use only; subject to miHoYo fan-creation guidelines. |
 | **八千代辉夜姬 / Tsukimi Yachiyo** (`yachiyo`) | *超時空輝耀姬!* — **雪熊企划** (Snow Bear Project) | **雪熊企划** (Snow Bear Project) | Free community release. Personal non-commercial use only; no resale or redistribution. |
+| **Narielle / ナリエル** (`narielle`) | Original narwhal VTuber model — **momomizuvt** | **momomizuvt** ([BOOTH #6918227](https://booth.pm/en/items/6918227)) | Free BOOTH release. Personal & streaming use permitted; no file redistribution or resale. |
+| **Allium / アリウム** (`allium`) | Original model — **早坂幽里** (`Bilibili@Yuri幽里_official`) | Shop: **ヤドミ** ([BOOTH #5879420](https://booth.pm/en/items/5879420)) · Art: **早坂幽里** | Free BOOTH release. Personal & streaming use permitted; no R18, no defamation/violence, no resale or redistribution; artist retains attribution rights. |
+| **魔女 / SnowBear Witch** (`witch`) | Original witch model — **SnowBear Project** | **SnowBear Project / 雪熊企划** ([BOOTH #6499774](https://booth.pm/en/items/6499774)) | Free BOOTH release for single-user use. No modification of original art/model, no merchandise sales, no transfer/redistribution/resale. |
+| **ellot / エロット** (`ellot`) | Original male model — **pat-cha** | Illust: **CB (`@__ceeb__`)** · Rig: **patcha (`@pat__cha`)** ([BOOTH #4862237](https://booth.pm/en/items/4862237)) | Free BOOTH release. Strictly non-commercial personal/streaming use only; credit required (illustrator, rigger, SNS handles); no modifying existing art/rig, no merch or redistribution. |
 
 ---
 
