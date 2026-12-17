@@ -52,21 +52,21 @@ All twelve character manifests in [`characters/`](characters/) rendered live in 
 ```mermaid
 graph LR
   subgraph Electron ["Electron 33 Desktop Shell (or Browser)"]
-    UI[public/main.js · PixiJS + Cubism 4]
-    SET[public/settings.js · Settings Window]
+    UI["public/main.js · PixiJS + Cubism 4"]
+    SET["public/settings.js · Settings Window"]
   end
   subgraph Server ["server.js · Node.js :8787"]
-    API[/api/characters · /api/models · /api/chat]
-    MOD[/models/:id/* · static Live2D assets]
+    API["/api/characters · /api/models · /api/chat"]
+    MOD["/models/:id/* · static Live2D assets"]
   end
-  AI[OpenAI-compatible / Anthropic / Mock]
-  DISK[(../models/* + characters/*.json)]
+  AI["OpenAI-compatible / Anthropic / Mock"]
+  DISK[("../models/* + characters/*.json")]
 
-  UI <-->|HTTP / JSON| API
-  SET <-->|BroadcastChannel + HTTP| API
-  UI -->|model3 / moc3 / exp3| MOD
+  UI <-->|"HTTP / JSON"| API
+  SET <-->|"BroadcastChannel + HTTP"| API
+  UI -->|"model3 / moc3 / exp3"| MOD
   MOD --- DISK
-  API -->|server-side proxy| AI
+  API -->|"server-side proxy"| AI
 ```
 
 ---
