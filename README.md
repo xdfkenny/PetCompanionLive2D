@@ -43,7 +43,9 @@ All twelve character manifests in [`characters/`](characters/) rendered live in 
 - **Emotion-driven Live2D controller** — parses `[emotion:<tag>]` tags from assistant replies and drives raw `.exp3.json` parameters per frame via `beforeModelUpdate` (working around `pixi-live2d-display`'s Cubism 4 expression bug), with an optional `defaultExpression` base layer for model watermark toggles.
 - **Screen vision (desktop mode)** — on-demand screen glance button and optional periodic screen watching (every 75 s) using multimodal models with an expanded token budget.
 - **Character & mood system** — JSON character manifests (`characters/*.json`) with portrait grids, automatic `preview.png` snapshot capture, mood overlays, reply length caps, camera zoom presets, and trilingual UI/reply support (English, Español, 中文).
-- **Zero-dependency HTTP server** — `server.js` runs on bare Node.js 18+ with strict path-traversal containment on both `/models/<id>/` and static assets.
+- **Portrait fallback mode** — when a Live2D binary is not installed (or fails to load), the companion opens as a bundled portrait card (`docs/screenshots/avatar-<id>.png`) instead of an error. Chat, starter prompts, emotion reactions and history all keep working, so a fresh clone is usable with zero model files (with the Mock provider it works fully offline).
+- **Persistent chat + history drawer** — conversations survive reloads per character (localStorage, last 24 turns) and can be reviewed or cleared in the slide-in history drawer (☰ button, Esc closes).
+- **Zero-dependency HTTP server** — `server.js` runs on bare Node.js 18+ with strict path-traversal containment on `/models/<id>/`, `/avatars/<id>.png` and static assets; `/api/health` reports how many models/portraits are available.
 
 ---
 
@@ -117,6 +119,17 @@ npm start               # serves http://localhost:8787
 npm install
 npm run app             # or run.bat on Windows
 ```
+
+### Portrait mode (no model binaries needed)
+
+Live2D model binaries are not redistributed, so a fresh clone has none of them. On load, `/api/characters` tells the frontend which characters have their model on disk (`modelReady`) and which have a bundled portrait (`portraitUrl` → `/avatars/<id>.png`). Characters without a model run in **portrait mode**:
+
+- the bundled character card is shown (cropped above the baked capture chrome) with a "Portrait preview" badge;
+- chat, quick starter prompts and `[emotion:tag]` reactions still work (the ring flashes with an emotion-derived colour);
+- selecting a provider such as **Mock (offline test)** gives a fully offline conversation;
+- the settings window marks each character as `Live2D` or `Portrait` and shows how many models are installed.
+
+Drop the real model folder in place and reload — the Live2D stage replaces the portrait automatically.
 
 > [!TIP]
 > To enable the optional server-side `free` provider without exposing keys to the browser, set `FREE_PROVIDER_API_KEY` (and optionally `FREE_PROVIDER_BASE_URL` / `FREE_PROVIDER_MODEL`) in your environment before starting the server. Otherwise select **OpenAI-compatible**, **Anthropic**, or **Mock** in Settings.
