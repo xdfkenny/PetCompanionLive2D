@@ -48,9 +48,9 @@
 
   <!-- chat transcript drawer -->
   <div id="history-backdrop" class="history-backdrop" hidden></div>
-  <aside id="history-panel" class="history-panel" aria-label="Chat history" hidden>
+  <aside id="history-panel" class="history-panel" role="dialog" aria-modal="true" aria-labelledby="history-title" hidden>
     <div class="history-head">
-      <h2 data-i18n="historyTitle">Chat history</h2>
+      <h2 id="history-title" data-i18n="historyTitle">Chat history</h2>
       <div class="history-actions">
         <button id="history-clear" type="button" class="history-clear" data-i18n="historyClear">Clear</button>
         <button id="history-close" type="button" class="history-close" aria-label="Close history">✕</button>

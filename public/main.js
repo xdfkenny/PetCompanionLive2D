@@ -326,7 +326,21 @@ function wireHistory() {
     showBubble(tt('historyCleared'), false);
   });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && els.historyPanel.classList.contains('open')) setHistoryOpen(false);
+    if (!els.historyPanel.classList.contains('open')) return;
+    if (ev.key === 'Escape') { setHistoryOpen(false); return; }
+    if (ev.key === 'Tab') {
+      // keep keyboard focus inside the history dialog while it is open
+      const f = Array.prototype.slice
+        .call(els.historyPanel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter((n) => !n.disabled && n.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || !els.historyPanel.contains(document.activeElement))) {
+        ev.preventDefault(); last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault(); first.focus();
+      }
+    }
   });
 }
 
