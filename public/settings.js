@@ -47,6 +47,8 @@ const I18N = {
     watch: 'Watch my screen', watchOn: 'On — comments on what you do', watchOff: 'Off',
     noteLive: 'Changes apply instantly in the companion window.',
     fetching: 'Fetching models…',
+    portrait: 'Portrait',
+    charSummary: (ready, total) => `${ready} of ${total} Live2D models installed — the rest open in portrait mode.`,
   },
   es: {
     settings: 'Ajustes de IA', provider: 'Proveedor', free: 'Gratis ✨ (predeterminado)',
@@ -63,6 +65,8 @@ const I18N = {
     watch: 'Ver mi pantalla', watchOn: 'Activado — comenta lo que haces', watchOff: 'Desactivado',
     noteLive: 'Los cambios se aplican al instante en la ventana compañera.',
     fetching: 'Obteniendo modelos…',
+    portrait: 'Retrato',
+    charSummary: (ready, total) => `${ready} de ${total} modelos Live2D instalados — el resto se abre en modo retrato.`,
   },
   zh: {
     settings: 'AI 设置', provider: '提供商', free: '免费 ✨（默认）',
@@ -79,13 +83,15 @@ const I18N = {
     watch: '观察我的屏幕', watchOn: '开——评论你正在做的事', watchOff: '关',
     noteLive: '更改会立即应用到同伴窗口。',
     fetching: '正在获取模型…',
+    portrait: '立绘',
+    charSummary: (ready, total) => `已安装 ${ready}/${total} 个 Live2D 模型——其余以立绘模式打开。`,
   },
 };
 
-function tt(key) {
+function tt(key, ...args) {
   const t = I18N[settings.lang] || I18N.en;
   const v = t[key] != null ? t[key] : I18N.en[key];
-  return typeof v === 'function' ? v() : v;
+  return typeof v === 'function' ? v(...args) : v;
 }
 
 function applyI18n() {
@@ -106,18 +112,32 @@ async function buildCharGrid() {
   try {
     chars = await (await fetch('/api/characters')).json();
   } catch { /* leave empty */ }
+  const readyCount = chars.filter((c) => c.modelReady).length;
+  const summary = $('#char-summary');
+  if (summary && chars.length) summary.textContent = tt('charSummary', readyCount, chars.length);
   for (const c of chars) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'char-card' + (settings.character === c.id ? ' active' : '');
     const img = document.createElement('img');
-    img.src = '/models/' + encodeURIComponent(c.id) + '/' +
-      String(c.previewImage || '').split('/').map(encodeURIComponent).join('/');
+    img.src = c.previewUrl || c.portraitUrl || ('/avatars/' + encodeURIComponent(c.id) + '.png');
     img.alt = c.name || c.id;
     img.loading = 'lazy';
+    img.onerror = () => {
+      // preview.png missing from the model folder → fall back to the bundled portrait
+      if (c.portraitUrl && !img.src.endsWith(c.portraitUrl)) img.src = c.portraitUrl;
+      else img.style.visibility = 'hidden';
+    };
+    const badge = document.createElement('span');
+    badge.className = 'char-badge' + (c.modelReady ? ' ready' : '');
+    badge.textContent = c.modelReady ? 'Live2D' : tt('portrait');
+    const thumb = document.createElement('div');
+    thumb.className = 'char-thumb';
+    thumb.appendChild(img);
     const name = document.createElement('span');
     name.textContent = c.name || c.id;
-    card.appendChild(img);
+    card.appendChild(thumb);
+    card.appendChild(badge);
     card.appendChild(name);
     card.addEventListener('click', () => {
       settings.character = c.id;
@@ -140,7 +160,8 @@ const DEFAULT_BASES = {
 };
 
 function updateProviderFields() {
-  $('#provider-fields').style.display = $('#provider').value === 'free' ? 'none' : '';
+  const p = $('#provider').value;
+  $('#provider-fields').style.display = (p === 'free' || p === 'mock') ? 'none' : '';
 }
 
 async function fetchModels() {

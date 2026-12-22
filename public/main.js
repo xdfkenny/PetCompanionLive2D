@@ -14,6 +14,12 @@ const els = {
   peekBtn: $('#peek-btn'),
   gear: $('#gear'),
   closeApp: $('#close-app'),
+  portrait: $('#portrait'),
+  portraitImg: $('#portrait-img'),
+  portraitName: $('#portrait-name'),
+  portraitBadge: $('#portrait-badge-text'),
+  portraitHint: $('#portrait-hint'),
+  quickPrompts: $('#quick-prompts'),
 };
 
 const DEFAULT_BASES = {
@@ -60,6 +66,9 @@ const I18N = {
     lenShort: 'Short', lenMedium: 'Medium', lenLong: 'Long',
     viewFull: 'Full body', viewHalf: 'Half body', viewBust: 'Bust up', viewFace: 'Face close-up',
     langAuto: 'Auto (match user)', langEn: 'English', langEs: 'Español', langZh: '中文',
+    portraitBadge: 'Portrait preview',
+    portraitHint: 'Portrait mode — drop her Live2D model into its models folder to wake the full character. Chat works the same.',
+    q1: 'How are you?', q2: 'Tell me something cool', q3: 'Cheer me up', q4: 'What are you doing?',
   },
   es: {
     placeholder: 'Di algo…',
@@ -95,6 +104,9 @@ const I18N = {
     lenShort: 'Corto', lenMedium: 'Medio', lenLong: 'Largo',
     viewFull: 'Cuerpo completo', viewHalf: 'Medio cuerpo', viewBust: 'Busto', viewFace: 'Primer plano de la cara',
     langAuto: 'Automático (según el usuario)', langEn: 'English', langEs: 'Español', langZh: '中文',
+    portraitBadge: 'Vista de retrato',
+    portraitHint: 'Modo retrato — coloca su modelo Live2D en la carpeta de modelos para despertar al personaje completo. El chat funciona igual.',
+    q1: '¿Cómo estás?', q2: 'Cuéntame algo interesante', q3: 'Anímame', q4: '¿Qué haces?',
   },
   zh: {
     placeholder: '说点什么…',
@@ -130,8 +142,13 @@ const I18N = {
     lenShort: '短', lenMedium: '中', lenLong: '长',
     viewFull: '全身', viewHalf: '半身', viewBust: '胸部以上', viewFace: '脸部特写',
     langAuto: '自动（跟随用户）', langEn: 'English', langEs: 'Español', langZh: '中文',
+    portraitBadge: '立绘预览',
+    portraitHint: '立绘模式——把 Live2D 模型放进它的 models 文件夹即可唤醒完整角色。聊天照常可用。',
+    q1: '你好吗？', q2: '讲点有趣的事', q3: '哄哄我', q4: '你在干嘛？',
   },
 };
+
+const QUICK_PROMPTS = ['q1', 'q2', 'q3', 'q4'];
 
 function tt(key, ...args) {
   const t = I18N[cfg.lang] || I18N.en;
@@ -156,6 +173,10 @@ function applyI18n() {
   els.gear.title = tt('gearTitle');
   els.closeApp.title = tt('close');
   els.peekBtn.title = tt('peekTitle');
+  if (els.portraitBadge) els.portraitBadge.textContent = tt('portraitBadge');
+  if (els.portraitHint) els.portraitHint.textContent = tt('portraitHint');
+  if (els.portraitBadge && els.portraitBadge.parentElement) els.portraitBadge.parentElement.title = tt('portraitHint');
+  renderQuickPrompts();
 }
 
 /* Extra moods layered on top of the character's base personality. */
@@ -198,6 +219,7 @@ const state = {
   characters: [],
   char: null,
   model: null,
+  mode: 'model',  // 'model' = Live2D on stage, 'portrait' = bundled fallback card
   origW: 1,
   origH: 1,
   zoom: 'full',
@@ -206,6 +228,50 @@ const state = {
   thinking: false,
   typeToken: 0,
 };
+
+/* Chat history survives reloads, one thread per character (last 24 turns). */
+const HKEY = 'live2d-vtuber-chat-history';
+
+function historyStore() {
+  try { return JSON.parse(localStorage.getItem(HKEY) || '{}') || {}; } catch { return {}; }
+}
+
+function loadHistory(id) {
+  const stored = id ? historyStore()[id] : null;
+  const list = Array.isArray(stored) ? stored.slice(-24) : [];
+  state.history.length = 0;
+  state.history.push(...list);
+  document.body.classList.toggle('chat-started', state.history.length > 0);
+}
+
+function saveHistory() {
+  if (!state.char) return;
+  try {
+    const all = historyStore();
+    all[state.char.id] = state.history.slice(-24);
+    localStorage.setItem(HKEY, JSON.stringify(all));
+  } catch { /* storage unavailable — chat still works in-memory */ }
+}
+
+/* One-tap starter prompts (portrait mode, before the first message). */
+function renderQuickPrompts() {
+  if (!els.quickPrompts) return;
+  els.quickPrompts.textContent = '';
+  for (const key of QUICK_PROMPTS) {
+    const label = tt(key);
+    if (!label) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quick-prompt';
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      if (state.busy) return;
+      els.chatInput.value = label;
+      send();
+    });
+    els.quickPrompts.appendChild(b);
+  }
+}
 
 /* ---------------- settings (owned by the settings window) ---------------- */
 
@@ -273,11 +339,41 @@ function greetingFor(cfg) {
   return g[cfg.lang] || g.en || cfg.greeting || 'Hello!';
 }
 
+/* Portrait fallback: show the bundled character card when no model binary is
+   installed (or when loading fails). Chat, emotions and history still work. */
+function enterPortraitMode(cfg) {
+  state.mode = 'portrait';
+  document.body.classList.add('portrait-mode');
+  const src = cfg.portraitUrl || ('/avatars/' + encodeURIComponent(cfg.id) + '.png');
+  if (els.portraitImg) {
+    els.portraitImg.onerror = () => els.portraitImg.removeAttribute('src');
+    els.portraitImg.src = src;
+    els.portraitImg.alt = cfg.name || cfg.id || '';
+  }
+  if (els.portraitName) els.portraitName.textContent = cfg.name || cfg.id || '';
+  applyI18n();
+}
+
+function exitPortraitMode() {
+  state.mode = 'model';
+  document.body.classList.remove('portrait-mode');
+  if (els.portrait) els.portrait.classList.remove('react');
+}
+
+function reactPortrait() {
+  if (state.mode !== 'portrait' || !els.portrait) return;
+  els.portrait.classList.remove('react');
+  void els.portrait.offsetWidth; // restart the CSS animation
+  els.portrait.classList.add('react');
+  clearTimeout(reactPortrait.timer);
+  reactPortrait.timer = setTimeout(() => els.portrait.classList.remove('react'), 650);
+}
+
 async function loadCharacter(id) {
   const cfg = state.characters.find((c) => c.id === id);
   if (!cfg) return;
   state.char = cfg;
-  state.history = [];
+  loadHistory(cfg.id);
 
   els.chatInput.placeholder = tt('placeholder') || `Say something to ${cfg.name}…`;
 
@@ -285,6 +381,13 @@ async function loadCharacter(id) {
     app.stage.removeChild(state.model);
     state.model.destroy();
     state.model = null;
+  }
+
+  // Fast path: model binary isn't on disk — portrait mode, no error, chat works.
+  if (cfg.modelReady === false) {
+    enterPortraitMode(cfg);
+    showBubble(greetingFor(cfg), true);
+    return;
   }
 
   const fileUrl =
@@ -298,6 +401,7 @@ async function loadCharacter(id) {
     state.origH = model.height;
     model.anchor.set(0.5, 0.5);
     app.stage.addChild(model);
+    exitPortraitMode();
     fitModel();
     await enableIdleMotions(model, '/models/' + encodeURIComponent(id));
     await loadExpressionFiles(model, '/models/' + encodeURIComponent(id), cfg);
@@ -310,8 +414,9 @@ async function loadCharacter(id) {
     wireDrawableControl(model, cfg);
     showBubble(greetingFor(cfg), true);
   } catch (e) {
-    console.error('model load failed:', e);
-    showBubble('⚠ Failed to load model: ' + e.message, false);
+    console.warn('Live2D model load failed — using portrait mode:', e && e.message ? e.message : e);
+    enterPortraitMode(cfg);
+    showBubble(greetingFor(cfg), true);
   }
 }
 
@@ -578,6 +683,7 @@ function applyEmotion(tag) {
   if (!e.expression || e.expression === 'none') clearExpression();
   else setExpressionByName(e.expression);
   playRandomMotion();
+  reactPortrait();
 }
 
 /* ---------------- interaction: tap reaction & hotkeys ---------------- */
@@ -753,11 +859,13 @@ function setBusy(b) {
 
 async function send() {
   const text = els.chatInput.value.trim();
-  if (!text || state.busy || !state.model) return;
+  if (!text || state.busy || !state.char) return;
   els.chatInput.value = '';
   setBusy(true);
   state.thinking = true;
   state.history.push({ role: 'user', content: text });
+  document.body.classList.add('chat-started');
+  saveHistory();
   showBubble('…', false);
 
   try {
@@ -792,6 +900,7 @@ async function send() {
   } catch (e) {
     showBubble('⚠ ' + e.message, false);
   } finally {
+    saveHistory();
     setBusy(false);
     state.thinking = false;
   }
@@ -901,7 +1010,7 @@ async function visionTurn(mode) {
 
 /* Manual peek: she always comments on what is on screen. */
 async function peekScreen() {
-  if (state.busy || !state.model || !window.vtuberDesktop) return;
+  if (state.busy || !state.char || !window.vtuberDesktop) return;
   setBusy(true);
   showBubble('…', false);
   try {
@@ -920,7 +1029,7 @@ let watchInFlight = false;
 function startWatcher() {
   if (!window.vtuberDesktop) return;
   setInterval(async () => {
-    if (cfg.watch !== 'on' || state.busy || watchInFlight || !state.model) return;
+    if (cfg.watch !== 'on' || state.busy || watchInFlight || !state.char) return;
     watchInFlight = true;
     try {
       await visionTurn('watch');
@@ -979,6 +1088,7 @@ try { PIXI.live2d.Live2DModel.registerTicker(PIXI.Ticker); } catch { /* already 
 // small automation hook (debugging and tests)
 window.__vtuber = {
   get state() { return state; },
+  get mode() { return state.mode; },
   get app() { return app; },
   applyEmotion,
   setExpressionByName,
@@ -988,6 +1098,8 @@ window.__vtuber = {
   playRandomMotion,
   showBubble,
   buildSystem,
+  loadCharacter,
+  enterPortraitMode,
 };
 
 init();
