@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const CHAR_DIR = path.join(ROOT, 'characters');
+const SHOT_DIR = path.join(ROOT, 'docs', 'screenshots');
 const PORT = Number(process.env.PORT || process.argv[2] || 8787);
 
 const MIME = {
@@ -112,6 +113,44 @@ function extractErr(text, status) {
 }
 
 /* ---------------- characters ---------------- */
+
+/* Resolve a character's model folder (absolute as-is, relative to the app root). */
+function modelBase(cfg) {
+  return path.isAbsolute(cfg.modelDir)
+    ? path.resolve(cfg.modelDir)
+    : path.resolve(ROOT, cfg.modelDir);
+}
+
+/* True when the character's Live2D model binary is actually on disk. */
+function modelReady(cfg) {
+  try {
+    const base = modelBase(cfg);
+    const abs = path.resolve(base, cfg.modelFile);
+    return isInside(base, abs) && fs.existsSync(abs);
+  } catch {
+    return false;
+  }
+}
+
+/* Bundled showcase portrait (docs/screenshots/avatar-<id>.png) used as the
+   graceful fallback stage when the Live2D binary has not been installed. */
+function portraitUrl(cfg) {
+  const id = String(cfg.id || '');
+  if (!/^[a-z0-9_-]+$/i.test(id)) return null;
+  return fs.existsSync(path.join(SHOT_DIR, `avatar-${id}.png`)) ? `/avatars/${id}.png` : null;
+}
+
+function enrichCharacter(cfg) {
+  const ready = modelReady(cfg);
+  return {
+    ...cfg,
+    modelReady: ready,
+    portraitUrl: portraitUrl(cfg),
+    previewUrl: ready && cfg.previewImage
+      ? `/models/${encodeURIComponent(cfg.id)}/${String(cfg.previewImage).split('/').map(encodeURIComponent).join('/')}`
+      : null,
+  };
+}
 
 async function loadCharacters() {
   const out = [];
@@ -325,10 +364,34 @@ const server = http.createServer(async (req, res) => {
     const p = u.pathname;
     if (!p.startsWith('/models/') && !p.startsWith('/vendor/')) console.log('[http]', req.method, req.url);
 
-    // ---- API: character list ----
+    // ---- API: health snapshot ----
+    if (p === '/api/health' && req.method === 'GET') {
+      const chars = await loadCharacters();
+      return sendJSON(res, 200, {
+        ok: true,
+        name: 'PetCompanionLive2D',
+        version: require('./package.json').version,
+        characters: chars.length,
+        modelsReady: chars.filter(modelReady).length,
+        portraits: chars.filter((c) => portraitUrl(c)).length,
+        freeProvider: !!FREE_PROVIDER.apiKey,
+      });
+    }
+
+    // ---- API: character list (enriched with model/portrait availability) ----
     if (p === '/api/characters' && req.method === 'GET') {
       const chars = await loadCharacters();
-      return sendJSON(res, 200, chars);
+      return sendJSON(res, 200, chars.map(enrichCharacter));
+    }
+
+    // ---- bundled fallback portraits: /avatars/<id>.png ----
+    const av = p.match(/^\/avatars\/([a-z0-9_-]+)\.png$/i);
+    if (av && req.method === 'GET') {
+      const id = av[1];
+      const abs = path.join(SHOT_DIR, `avatar-${id}.png`);
+      if (!isInside(path.resolve(SHOT_DIR), abs)) return sendJSON(res, 403, { error: 'forbidden' });
+      if (await serveFile(res, abs)) return;
+      return sendJSON(res, 404, { error: 'portrait not found' });
     }
 
     // ---- API: fetch model list from provider ----

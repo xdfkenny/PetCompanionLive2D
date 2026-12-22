@@ -135,4 +135,43 @@ describe('Live2D VTuber server API', () => {
     const res = await fetch(`${baseUrl}/..%2fpackage.json`);
     assert.ok(res.status === 403 || res.status === 404);
   });
+
+  it('enriches characters with model + portrait availability', async () => {
+    const res = await fetch(`${baseUrl}/api/characters`);
+    assert.equal(res.status, 200);
+    const chars = await res.json();
+    assert.ok(chars.length > 0);
+    for (const c of chars) {
+      assert.equal(typeof c.modelReady, 'boolean');
+      assert.ok(c.portraitUrl === null || /^\/avatars\/[a-z0-9_-]+\.png$/i.test(c.portraitUrl));
+      assert.ok(c.previewUrl === null || c.previewUrl.startsWith(`/models/${encodeURIComponent(c.id)}/`));
+    }
+    // the bundled showcase portraits ship with the repo
+    assert.ok(chars.some((c) => c.portraitUrl));
+  });
+
+  it('serves bundled fallback portraits and 404s the rest', async () => {
+    const okRes = await fetch(`${baseUrl}/avatars/ellen.png`);
+    assert.equal(okRes.status, 200);
+    assert.match(okRes.headers.get('content-type') || '', /^image\/png/);
+    const body = Buffer.from(await okRes.arrayBuffer());
+    assert.ok(body.length > 1000 && body[0] === 0x89 && body[1] === 0x50); // PNG magic
+
+    const missing = await fetch(`${baseUrl}/avatars/nobody.png`);
+    assert.equal(missing.status, 404);
+
+    const traversal = await fetch(`${baseUrl}/avatars/..%2f..%2fpackage.png`);
+    assert.ok(traversal.status === 403 || traversal.status === 404);
+  });
+
+  it('reports a health snapshot', async () => {
+    const res = await fetch(`${baseUrl}/api/health`);
+    assert.equal(res.status, 200);
+    const h = await res.json();
+    assert.equal(h.ok, true);
+    assert.ok(h.characters > 0);
+    assert.equal(typeof h.modelsReady, 'number');
+    assert.equal(typeof h.portraits, 'number');
+    assert.ok(h.portraits > 0);
+  });
 });

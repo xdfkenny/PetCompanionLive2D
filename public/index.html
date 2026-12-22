@@ -10,6 +10,27 @@
 <body>
   <canvas id="stage"></canvas>
 
+  <!-- Portrait mode: graceful fallback when a Live2D model binary is not installed.
+       Invisible while a real model is on stage (body.portrait-mode toggles it). -->
+  <div id="portrait" class="portrait" aria-hidden="true">
+    <div class="portrait-glow"></div>
+    <div class="portrait-card">
+      <img id="portrait-img" class="portrait-img" alt="" draggable="false" />
+      <div class="portrait-ring"></div>
+    </div>
+    <div class="portrait-meta">
+      <span class="portrait-badge">
+        <span class="portrait-dot" aria-hidden="true"></span>
+        <span id="portrait-badge-text">Portrait preview</span>
+      </span>
+      <span id="portrait-name" class="portrait-name"></span>
+    </div>
+    <p id="portrait-hint" class="portrait-hint"></p>
+  </div>
+
+  <!-- One-tap starter prompts (shown in portrait mode until the first reply) -->
+  <div id="quick-prompts" class="quick-prompts" role="group" aria-label="Suggested prompts"></div>
+
   <!-- speech bubble over the model -->
   <div id="bubble" class="bubble hidden">
     <span id="bubble-text"></span>

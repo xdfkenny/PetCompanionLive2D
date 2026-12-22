@@ -355,3 +355,236 @@ body.settings-page #stage { display: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==========================================================================
+   Portrait mode — graceful stage when a Live2D model binary is not installed.
+   Uses the bundled character portraits (docs/screenshots/avatar-<id>.png)
+   cropped above the baked-in capture chrome, so the companion stays usable
+   and good-looking straight from a fresh clone.
+   ========================================================================== */
+
+body.portrait-mode #stage {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portrait {
+  position: fixed;
+  inset: 0 0 86px 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.985);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s;
+  pointer-events: none;
+}
+body.portrait-mode .portrait {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.portrait-glow {
+  position: absolute;
+  z-index: -1;
+  width: min(92vmin, 680px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(109, 124, 255, 0.30), rgba(109, 124, 255, 0.10) 55%, transparent 72%),
+    radial-gradient(closest-side at 68% 36%, rgba(157, 109, 255, 0.24), transparent 62%);
+  filter: blur(28px);
+  animation: portrait-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes portrait-breathe {
+  from { transform: scale(0.94); opacity: 0.8; }
+  to { transform: scale(1.06); opacity: 1; }
+}
+
+.portrait-card {
+  position: relative;
+  width: min(86vw, 66vh, 560px);
+  aspect-ratio: 1280 / 1156; /* crops the baked bubble/chat bar off the capture */
+  border-radius: 28px;
+  overflow: hidden;
+  background: #1b2236;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(255, 255, 255, 0.06) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.09);
+  transition: box-shadow 0.3s ease;
+}
+.portrait-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.portrait-img:not([src]),
+.portrait-img[src=""] { visibility: hidden; }
+.portrait-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+    inset 0 -70px 90px -50px rgba(8, 10, 18, 0.9);
+}
+
+/* emotion reaction — a soft hop + accent flash when the AI changes expression */
+#portrait.react .portrait-card {
+  animation: portrait-react 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#portrait.react .portrait-ring {
+  box-shadow:
+    inset 0 0 0 2px rgba(140, 160, 255, 0.55),
+    inset 0 -70px 90px -50px rgba(8, 10, 18, 0.9);
+  transition: box-shadow 0.25s ease;
+}
+@keyframes portrait-react {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-9px) scale(1.015); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.portrait-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.portrait-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: rgba(15, 18, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(232, 234, 242, 0.86);
+}
+.portrait-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  box-shadow: 0 0 0 3px rgba(109, 124, 255, 0.22);
+}
+.portrait-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f2f4fb;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+.portrait-hint {
+  /* explanation lives in the badge tooltip + settings window */
+  display: none;
+}
+
+/* starter prompt pills (portrait mode, before the first message) */
+.quick-prompts {
+  position: fixed;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  z-index: 29;
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(660px, 92vw);
+  pointer-events: none;
+}
+body.portrait-mode .quick-prompts { display: flex; }
+body.portrait-mode.chat-started .quick-prompts,
+body.ui-hidden .quick-prompts { display: none; }
+.quick-prompt {
+  pointer-events: auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 18, 28, 0.74);
+  color: #e8eaf2;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  animation: quick-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quick-prompt:nth-child(2) { animation-delay: 50ms; }
+.quick-prompt:nth-child(3) { animation-delay: 100ms; }
+.quick-prompt:nth-child(4) { animation-delay: 150ms; }
+.quick-prompt:hover {
+  border-color: rgba(140, 160, 255, 0.65);
+  background: rgba(32, 38, 60, 0.88);
+  transform: translateY(-1px);
+}
+.quick-prompt:disabled { opacity: 0.45; cursor: default; transform: none; }
+@keyframes quick-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+body.portrait-mode .bubble { bottom: 120px; }
+
+/* settings: character cards show whether the Live2D model is installed */
+.char-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(10, 12, 20, 0.78);
+  color: rgba(232, 234, 242, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+}
+.char-badge.ready {
+  color: #d9e1ff;
+  border-color: rgba(140, 160, 255, 0.55);
+  background: rgba(60, 72, 150, 0.55);
+}
+.char-summary {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(232, 234, 242, 0.62);
+}
+
+
+/* settings grid: crop the baked capture chrome off the portrait thumbnails */
+.char-thumb {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #10131c;
+  border-radius: 10px 10px 0 0;
+}
+.char-thumb img {
+  width: 147%;
+  max-width: none;
+  height: auto;
+  display: block;
+  margin-left: -23.5%;
+  aspect-ratio: auto;
+  object-fit: initial;
+  background: transparent;
+}
