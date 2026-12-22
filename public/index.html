@@ -41,9 +41,23 @@
     <input id="chat-input" type="text" placeholder="Say something…" maxlength="500" />
     <button id="send-btn" type="submit">Send</button>
     <button id="peek-btn" class="electron-only" type="button" title="What do you see?">👀</button>
+    <button id="history-btn" type="button" title="Chat history" aria-label="Open chat history" aria-expanded="false" aria-controls="history-panel">☰</button>
     <button id="gear" type="button" title="AI settings">⚙</button>
     <button id="close-app" class="electron-only" type="button" title="Close">&#10005;</button>
   </form>
+
+  <!-- chat transcript drawer -->
+  <div id="history-backdrop" class="history-backdrop" hidden></div>
+  <aside id="history-panel" class="history-panel" aria-label="Chat history" hidden>
+    <div class="history-head">
+      <h2 data-i18n="historyTitle">Chat history</h2>
+      <div class="history-actions">
+        <button id="history-clear" type="button" class="history-clear" data-i18n="historyClear">Clear</button>
+        <button id="history-close" type="button" class="history-close" aria-label="Close history">✕</button>
+      </div>
+    </div>
+    <div id="history-list" class="history-list"></div>
+  </aside>
 
 
   <script src="vendor/live2dcubismcore.min.js"></script>

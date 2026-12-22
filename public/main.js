@@ -20,6 +20,12 @@ const els = {
   portraitBadge: $('#portrait-badge-text'),
   portraitHint: $('#portrait-hint'),
   quickPrompts: $('#quick-prompts'),
+  historyBtn: $('#history-btn'),
+  historyPanel: $('#history-panel'),
+  historyBackdrop: $('#history-backdrop'),
+  historyList: $('#history-list'),
+  historyClear: $('#history-clear'),
+  historyClose: $('#history-close'),
 };
 
 const DEFAULT_BASES = {
@@ -69,6 +75,8 @@ const I18N = {
     portraitBadge: 'Portrait preview',
     portraitHint: 'Portrait mode — drop her Live2D model into its models folder to wake the full character. Chat works the same.',
     q1: 'How are you?', q2: 'Tell me something cool', q3: 'Cheer me up', q4: 'What are you doing?',
+    historyTitle: 'Chat history', historyClear: 'Clear', historyEmpty: 'No messages yet — say hi!',
+    historyClose: 'Close history', historyOpen: 'Open chat history', historyCleared: 'Chat history cleared',
   },
   es: {
     placeholder: 'Di algo…',
@@ -107,6 +115,8 @@ const I18N = {
     portraitBadge: 'Vista de retrato',
     portraitHint: 'Modo retrato — coloca su modelo Live2D en la carpeta de modelos para despertar al personaje completo. El chat funciona igual.',
     q1: '¿Cómo estás?', q2: 'Cuéntame algo interesante', q3: 'Anímame', q4: '¿Qué haces?',
+    historyTitle: 'Historial', historyClear: 'Vaciar', historyEmpty: 'Aún no hay mensajes — ¡saluda!',
+    historyClose: 'Cerrar historial', historyOpen: 'Abrir historial de chat', historyCleared: 'Historial borrado',
   },
   zh: {
     placeholder: '说点什么…',
@@ -145,6 +155,8 @@ const I18N = {
     portraitBadge: '立绘预览',
     portraitHint: '立绘模式——把 Live2D 模型放进它的 models 文件夹即可唤醒完整角色。聊天照常可用。',
     q1: '你好吗？', q2: '讲点有趣的事', q3: '哄哄我', q4: '你在干嘛？',
+    historyTitle: '聊天记录', historyClear: '清空', historyEmpty: '还没有消息——打个招呼吧！',
+    historyClose: '关闭聊天记录', historyOpen: '打开聊天记录', historyCleared: '聊天记录已清空',
   },
 };
 
@@ -176,7 +188,10 @@ function applyI18n() {
   if (els.portraitBadge) els.portraitBadge.textContent = tt('portraitBadge');
   if (els.portraitHint) els.portraitHint.textContent = tt('portraitHint');
   if (els.portraitBadge && els.portraitBadge.parentElement) els.portraitBadge.parentElement.title = tt('portraitHint');
+  if (els.historyBtn) { els.historyBtn.title = tt('historyOpen'); els.historyBtn.setAttribute('aria-label', tt('historyOpen')); }
+  if (els.historyClose) els.historyClose.setAttribute('aria-label', tt('historyClose'));
   renderQuickPrompts();
+  if (els.historyPanel && els.historyPanel.classList.contains('open')) renderHistory();
 }
 
 /* Extra moods layered on top of the character's base personality. */
@@ -242,6 +257,77 @@ function loadHistory(id) {
   state.history.length = 0;
   state.history.push(...list);
   document.body.classList.toggle('chat-started', state.history.length > 0);
+  if (els.historyPanel && els.historyPanel.classList.contains('open')) renderHistory();
+}
+
+/* ---------------- chat history drawer ---------------- */
+
+function renderHistory() {
+  if (!els.historyList) return;
+  els.historyList.textContent = '';
+  if (!state.history.length) {
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = tt('historyEmpty');
+    els.historyList.appendChild(empty);
+    return;
+  }
+  state.history.forEach((m) => {
+    const row = document.createElement('div');
+    if (m.role === 'user') {
+      row.className = 'msg user';
+      row.textContent = m.content;
+    } else {
+      row.className = 'msg assistant';
+      renderRich(row, parseReply(m.content).text, null);
+    }
+    els.historyList.appendChild(row);
+  });
+  els.historyList.scrollTop = els.historyList.scrollHeight;
+}
+
+function setHistoryOpen(open) {
+  if (!els.historyPanel) return;
+  if (open) {
+    els.historyPanel.hidden = false;
+    if (els.historyBackdrop) els.historyBackdrop.hidden = false;
+    renderHistory();
+    // next frame so the slide-in transition runs after unhiding
+    requestAnimationFrame(() => els.historyPanel.classList.add('open'));
+    els.historyBtn.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('history-open');
+    if (els.historyClose) els.historyClose.focus();
+  } else {
+    els.historyPanel.classList.remove('open');
+    els.historyBtn.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('history-open');
+    setTimeout(() => {
+      if (!els.historyPanel.classList.contains('open')) {
+        els.historyPanel.hidden = true;
+        if (els.historyBackdrop) els.historyBackdrop.hidden = true;
+      }
+    }, 280);
+    if (els.historyBtn) els.historyBtn.focus();
+  }
+}
+
+function wireHistory() {
+  if (!els.historyBtn || !els.historyPanel) return;
+  els.historyBtn.addEventListener('click', () => {
+    setHistoryOpen(!els.historyPanel.classList.contains('open'));
+  });
+  if (els.historyClose) els.historyClose.addEventListener('click', () => setHistoryOpen(false));
+  if (els.historyBackdrop) els.historyBackdrop.addEventListener('click', () => setHistoryOpen(false));
+  if (els.historyClear) els.historyClear.addEventListener('click', () => {
+    state.history.length = 0;
+    saveHistory();
+    document.body.classList.remove('chat-started');
+    renderHistory();
+    showBubble(tt('historyCleared'), false);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && els.historyPanel.classList.contains('open')) setHistoryOpen(false);
+  });
 }
 
 function saveHistory() {
@@ -360,8 +446,14 @@ function exitPortraitMode() {
   if (els.portrait) els.portrait.classList.remove('react');
 }
 
-function reactPortrait() {
+function reactPortrait(tag) {
   if (state.mode !== 'portrait' || !els.portrait) return;
+  // colour-code the ring flash from the emotion tag (stable hue per tag)
+  const label = String(tag || 'emotion');
+  let hash = 0;
+  for (let i = 0; i < label.length; i++) hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+  const hue = 185 + (hash % 150); // cool blue -> violet -> rose band
+  els.portrait.style.setProperty('--react-color', 'hsla(' + hue + ', 92%, 68%, 0.8)');
   els.portrait.classList.remove('react');
   void els.portrait.offsetWidth; // restart the CSS animation
   els.portrait.classList.add('react');
@@ -683,7 +775,7 @@ function applyEmotion(tag) {
   if (!e.expression || e.expression === 'none') clearExpression();
   else setExpressionByName(e.expression);
   playRandomMotion();
-  reactPortrait();
+  reactPortrait(tag);
 }
 
 /* ---------------- interaction: tap reaction & hotkeys ---------------- */
@@ -901,6 +993,7 @@ async function send() {
     showBubble('⚠ ' + e.message, false);
   } finally {
     saveHistory();
+    if (els.historyPanel && els.historyPanel.classList.contains('open')) renderHistory();
     setBusy(false);
     state.thinking = false;
   }
@@ -1075,6 +1168,7 @@ async function init() {
 
   applyI18n();
   wireSettings();
+  wireHistory();
 
   if (cfg.character) await loadCharacter(cfg.character);
   else showBubble('⚠ No character configs found in ./characters', false);
