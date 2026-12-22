@@ -164,6 +164,26 @@ describe('Live2D VTuber server API', () => {
     assert.ok(traversal.status === 403 || traversal.status === 404);
   });
 
+  it('mock provider answers conversation keywords in character', async () => {
+    const ask = async (content) => {
+      const res = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'mock', messages: [{ role: 'user', content }] }),
+      });
+      assert.equal(res.status, 200);
+      return (await res.json()).text;
+    };
+    const joke = await ask('tell me a joke');
+    assert.match(joke, /^\[emotion:shock\]/);
+    assert.match(joke, /cold shoulder/i);
+    const hi = await ask('hello there');
+    assert.match(hi, /^\[emotion:blush\]/);
+    assert.match(hi, /showed up/i);
+    const loop = await ask('random observation with no keyword');
+    assert.match(loop, /^\[emotion:[a-z]+\]/);
+  });
+
   it('reports a health snapshot', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);

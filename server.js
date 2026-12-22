@@ -242,6 +242,36 @@ const MOCK_REPLIES = [
 ];
 let mockIdx = 0;
 
+/* Keyword-aware offline replies so the Mock provider feels alive while testing. */
+function mockReplyFor(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  let last = '';
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i] && list[i].role === 'user') { last = String(list[i].content || '').toLowerCase(); break; }
+  }
+  const say = (emo, text) => `[emotion:${emo}]` + text;
+  if (/(^|\W)(hi|hello|hey|hola|yo)(\W|$)/.test(last)) {
+    return say('blush', 'Hey... you actually showed up. *looks away* ...Hi.');
+  }
+  if (/how are you|how's it going|como estas|cómo estás/.test(last)) {
+    return say('deadpan', 'Alive. Barely. ...You?');
+  }
+  if (/\bjoke\b|funny|chiste/.test(last)) {
+    return say('shock', 'A joke? ...Fine. Why did the snowman get kicked out? He gave everyone the cold shoulder.');
+  }
+  if (/cheer|sad|an[ií]mame|feel better|bad day/.test(last)) {
+    return say('shy', '*sighs* ...You are doing better than you think. Do not make me say it twice.');
+  }
+  if (/what are you doing|qué haces|que haces/.test(last)) {
+    return say('chew', '*chewing candy* Nothing. Resting. ...What does it look like?');
+  }
+  if (/\b(bye|goodnight|good night|adiós|adios)\b/.test(last)) {
+    return say('deadpan', 'Leaving already? ...Go on then. Sleep well or whatever.');
+  }
+  const [emo, text] = MOCK_REPLIES[mockIdx++ % MOCK_REPLIES.length];
+  return `[emotion:${emo}]` + text;
+}
+
 // split a data URL into { mediaType, base64 }
 function parseDataUrl(dataUrl) {
   const m = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
@@ -267,8 +297,7 @@ async function chatCompletion(opts) {
 
   if (provider === 'mock') {
     await new Promise((r) => setTimeout(r, 600));
-    const [emo, text] = MOCK_REPLIES[mockIdx++ % MOCK_REPLIES.length];
-    return `[emotion:${emo}]` + text;
+    return mockReplyFor(messages);
   }
 
   if (!model) throw httpErr(400, 'no model selected — pick one in the settings panel');
