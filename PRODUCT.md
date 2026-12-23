@@ -3,8 +3,9 @@
 ## Register
 **Product.** App UI in service of the companion experience. The character is
 the product; the interface exists to configure and talk to her, then get out
-of the way. (One brand-flavored moment: the settings window, which still
-behaves like a tool.)
+of the way. The settings window is a compact tabbed studio: an
+active-companion hero up top, the character grid and import sheet under
+Characters, provider cards under AI, and segmented controls under Style.
 
 ## Users
 The owner (a personal gift project) and a small circle of friends. They run

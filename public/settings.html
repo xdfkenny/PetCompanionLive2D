@@ -3,112 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Settings — Live2D VTuber</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙</text></svg>" />
+  <meta name="color-scheme" content="dark" />
+  <title>Companion settings — Live2D VTuber</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄</text></svg>" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="settings-page">
-  <div class="settings-wrap">
-    <h1 data-i18n="settings">AI Settings</h1>
-
-    <h2 data-i18n="character">Character</h2>
-    <p id="char-summary" class="char-summary"></p>
-    <div id="char-grid"></div>
-
-    <section class="import-box" aria-labelledby="import-title">
-      <div class="import-head">
-        <h2 id="import-title" data-i18n="importTitle">Add your own Live2D model</h2>
-        <span class="import-tag" data-i18n="importTag">optional</span>
+  <div class="s-app">
+    <header class="s-top">
+      <div class="s-brand">
+        <span class="s-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />
+          </svg>
+        </span>
+        <div>
+          <h1 data-i18n="appTitle">Companion settings</h1>
+          <p class="s-brand-sub">PetCompanionLive2D</p>
+        </div>
       </div>
-      <p class="import-help" data-i18n="importHelp">Point to a folder with a Cubism 4 *.model3.json (plus its .moc3, textures, expressions and motions). Expressions, hotkeys and emotions are mapped automatically.</p>
-      <div class="import-row">
-        <input id="import-path" type="text" spellcheck="false" autocomplete="off" placeholder="/path/to/your-model-folder" data-i18n-ph="importPh" aria-label="Model folder path" />
-        <button id="import-browse" type="button" class="import-btn electron-only" data-i18n="importBrowse">Browse…</button>
-        <button id="import-scan" type="button" class="import-btn primary" data-i18n="importScan">Scan</button>
-      </div>
-      <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
-      <div id="import-candidates" class="import-candidates" hidden></div>
-      <div id="import-result" class="import-result" hidden>
-        <div id="import-meta" class="import-meta"></div>
-        <label class="import-label" for="import-name" data-i18n="importName">Character name</label>
-        <input id="import-name" type="text" maxlength="60" spellcheck="false" autocomplete="off" />
-        <div id="import-mapping" class="import-mapping"></div>
-        <label class="import-check"><input type="checkbox" id="import-ai" /> <span data-i18n="importAi">Use my AI settings above (same API key/model) to write personality + emotion descriptions</span></label>
-        <div class="import-actions">
-          <button id="import-add" type="button" class="import-btn primary" data-i18n="importAdd">Add character</button>
-          <button id="import-cancel" type="button" class="import-btn" data-i18n="importCancel">Cancel</button>
+      <span class="s-chip"><span class="s-chip-dot" aria-hidden="true"></span><span data-i18n="statusLive">Applies live</span></span>
+    </header>
+
+    <nav class="s-tabs" role="tablist" aria-label="Settings sections" data-i18n-aria="tabsAria">
+      <button class="s-tab active" type="button" role="tab" id="tab-characters" data-tab="characters" aria-selected="true" aria-controls="panel-characters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span data-i18n="tabCharacters">Characters</span>
+      </button>
+      <button class="s-tab" type="button" role="tab" id="tab-ai" data-tab="ai" aria-selected="false" aria-controls="panel-ai" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <span data-i18n="tabAi">AI</span>
+      </button>
+      <button class="s-tab" type="button" role="tab" id="tab-style" data-tab="style" aria-selected="false" aria-controls="panel-style" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        <span data-i18n="tabStyle">Style</span>
+      </button>
+    </nav>
+
+    <div class="s-scroll" id="settings-scroll">
+      <!-- ============ Characters ============ -->
+      <section class="s-panel" id="panel-characters" role="tabpanel" aria-labelledby="tab-characters">
+        <section class="s-hero" id="char-hero" aria-live="polite">
+          <div class="s-hero-art">
+            <img id="hero-img" alt="" />
+          </div>
+          <div class="s-hero-info">
+            <span class="s-eyebrow" data-i18n="activeCompanion">Active companion</span>
+            <h2 id="hero-name">—</h2>
+            <div class="s-hero-badges" id="hero-badges"></div>
+            <div class="s-hero-actions">
+              <button id="open-import" class="s-btn pri" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span data-i18n="importOpen">Add your own model</span>
+              </button>
+              <button id="refresh-chars" class="s-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+                <span data-i18n="refresh">Rescan models</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div class="s-sec-head">
+          <h3 data-i18n="character">Character</h3>
+          <span id="char-summary" class="s-sec-meta"></span>
+        </div>
+        <div id="char-grid"></div>
+      </section>
+
+      <!-- ============ AI ============ -->
+      <section class="s-panel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+        <div class="s-sec-head s-sec-first">
+          <h3 data-i18n="provider">Provider</h3>
+          <span class="s-sec-meta" data-i18n="providerSub">Where replies come from</span>
+        </div>
+
+        <div class="s-provider-cards" id="providerCards" role="radiogroup" aria-label="Provider" data-i18n-aria="providerAria">
+          <button class="s-prov" type="button" role="radio" data-provider="free" aria-checked="false">
+            <span class="s-prov-ic" aria-hidden="true">✦</span>
+            <span class="s-prov-body"><b data-i18n="free">Free</b><small data-i18n="provFreeDesc">Built-in server key. No setup, rate limited.</small></span>
+          </button>
+          <button class="s-prov" type="button" role="radio" data-provider="openai" aria-checked="false">
+            <span class="s-prov-ic" aria-hidden="true">◎</span>
+            <span class="s-prov-body"><b data-i18n="openai">OpenAI-compatible</b><small data-i18n="provOpenaiDesc">OpenAI, DeepSeek, Ollama, one-api…</small></span>
+          </button>
+          <button class="s-prov" type="button" role="radio" data-provider="anthropic" aria-checked="false">
+            <span class="s-prov-ic" aria-hidden="true">A</span>
+            <span class="s-prov-body"><b data-i18n="anthropic">Anthropic</b><small data-i18n="provAnthropicDesc">Claude models with your own key.</small></span>
+          </button>
+          <button class="s-prov" type="button" role="radio" data-provider="mock" aria-checked="false">
+            <span class="s-prov-ic" aria-hidden="true">▢</span>
+            <span class="s-prov-body"><b data-i18n="mock">Mock</b><small data-i18n="provMockDesc">Offline canned replies for testing.</small></span>
+          </button>
+        </div>
+
+        <!-- native select kept for the settings store + tests -->
+        <select id="provider" class="sr-only" tabindex="-1" aria-hidden="true">
+          <option value="free" data-i18n="free">Free</option>
+          <option value="openai" data-i18n="openai">OpenAI-compatible</option>
+          <option value="anthropic" data-i18n="anthropic">Anthropic</option>
+          <option value="mock" data-i18n="mock">Mock</option>
+        </select>
+
+        <div class="s-notice" id="provider-note">
+          <span class="s-notice-ic" id="provider-note-ic" aria-hidden="true">✦</span>
+          <div class="s-notice-body">
+            <b id="provider-note-title"></b>
+            <p id="provider-note-desc"></p>
+          </div>
+        </div>
+
+        <div class="s-card s-provider-form" id="provider-fields">
+          <div class="s-field">
+            <label for="base-url" data-i18n="baseUrl">API base URL</label>
+            <input id="base-url" class="s-inp" type="text" spellcheck="false" placeholder="https://api.openai.com/v1" />
+          </div>
+          <div class="s-field">
+            <label for="api-key" data-i18n="apiKey">API key</label>
+            <div class="s-row">
+              <input id="api-key" class="s-inp" type="password" spellcheck="false" placeholder="sk-…" />
+              <button id="toggle-key" class="s-btn sm" type="button" aria-pressed="false" aria-controls="api-key" data-i18n="showKey">Show</button>
+            </div>
+          </div>
+          <div class="s-field">
+            <label for="model"><span data-i18n="model">Model</span> <small data-i18n="modelHint">(fetched from the API, or type one)</small></label>
+            <div class="s-row">
+              <input id="model" class="s-inp" list="model-list" type="text" spellcheck="false" placeholder="gpt-4o-mini / claude-sonnet-4-5…" />
+              <datalist id="model-list"></datalist>
+              <button id="fetch-models" class="s-btn" type="button" data-i18n="fetchModels">Fetch models</button>
+            </div>
+            <span id="api-status" class="s-hint" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Style ============ -->
+      <section class="s-panel" id="panel-style" role="tabpanel" aria-labelledby="tab-style" hidden>
+        <div class="s-sec-head s-sec-first">
+          <h3 data-i18n="personalityHead">Personality</h3>
+          <span class="s-sec-meta" data-i18n="personalitySub">How she feels and answers</span>
+        </div>
+        <div class="s-card">
+          <div class="s-field">
+            <label for="mood" data-i18n="mood">Mood (extra personality)</label>
+            <select id="mood" class="s-inp">
+              <option value="normal" data-i18n="moodNormal">Normal</option>
+              <option value="happy" data-i18n="moodHappy">Happy</option>
+              <option value="sad" data-i18n="moodSad">Sad</option>
+              <option value="angry" data-i18n="moodAngry">Angry</option>
+              <option value="bored" data-i18n="moodBored">Bored</option>
+              <option value="hot" data-i18n="moodHot">Hot (in heat)</option>
+              <option value="sleepy" data-i18n="moodSleepy">Sleepy</option>
+              <option value="excited" data-i18n="moodExcited">Excited</option>
+            </select>
+          </div>
+          <div class="s-field">
+            <span class="s-label" data-i18n="length">Answer length</span>
+            <div class="s-seg" data-seg="length" role="group" aria-label="Answer length" data-i18n-aria="length">
+              <button type="button" data-value="short" data-i18n="lenShort">Short</button>
+              <button type="button" data-value="medium" data-i18n="lenMedium">Medium</button>
+              <button type="button" data-value="long" data-i18n="lenLong">Long</button>
+            </div>
+            <select id="length" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="short">short</option><option value="medium">medium</option><option value="long">long</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="s-sec-head">
+          <h3 data-i18n="presentationHead">Presentation</h3>
+          <span class="s-sec-meta" data-i18n="presentationSub">Camera and language</span>
+        </div>
+        <div class="s-card">
+          <div class="s-field">
+            <span class="s-label" data-i18n="view">View</span>
+            <div class="s-seg" data-seg="zoom" role="group" aria-label="Camera view" data-i18n-aria="view">
+              <button type="button" data-value="full" data-i18n="viewFull">Full body</button>
+              <button type="button" data-value="half" data-i18n="viewHalf">Half body</button>
+              <button type="button" data-value="bust" data-i18n="viewBust">Bust up</button>
+              <button type="button" data-value="face" data-i18n="viewFace">Face close-up</button>
+            </div>
+            <select id="zoom" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="full">full</option><option value="half">half</option><option value="bust">bust</option><option value="face">face</option>
+            </select>
+          </div>
+          <div class="s-field">
+            <label for="lang" data-i18n="language">Language</label>
+            <select id="lang" class="s-inp">
+              <option value="auto" data-i18n="langAuto">Auto (match user)</option>
+              <option value="en" data-i18n="langEn">English</option>
+              <option value="es" data-i18n="langEs">Español</option>
+              <option value="zh" data-i18n="langZh">中文</option>
+            </select>
+          </div>
+          <div class="s-field electron-only" id="watch-field">
+            <label for="watch" data-i18n="watch">Watch my screen</label>
+            <select id="watch" class="s-inp">
+              <option value="on" data-i18n="watchOn">On — comments on what you do</option>
+              <option value="off" data-i18n="watchOff">Off</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="s-note" data-i18n="noteLive">Changes save automatically and apply instantly in the companion window.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ Import sheet ============ -->
+  <div class="s-sheet-layer" id="import-layer" hidden>
+    <div class="s-sheet-backdrop" id="import-backdrop"></div>
+    <section class="s-sheet" role="dialog" aria-modal="true" aria-labelledby="import-title">
+      <header class="s-sheet-head">
+        <span class="s-sheet-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17.5c.9-1.8 2.5-2.7 4.5-2.7s3.6.9 4.5 2.7"/></svg>
+        </span>
+        <div class="s-sheet-heading">
+          <h2 id="import-title" data-i18n="importTitle">Add your own Live2D model</h2>
+          <p id="import-help" class="s-sheet-sub" data-i18n="importHelp">Pick a folder that has a Cubism 4 *.model3.json with its .moc3 and textures. Expressions, hotkeys and emotions are mapped for you.</p>
+        </div>
+        <span class="s-step" id="import-step" data-i18n="importStep1">Step 1 of 2</span>
+        <button id="import-close" class="s-x" type="button" aria-label="Close" data-i18n-aria="importClose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="s-sheet-body">
+        <div class="s-field">
+          <label for="import-path" data-i18n="importFolder">Model folder</label>
+          <div class="s-row">
+            <input id="import-path" class="s-inp" type="text" spellcheck="false" autocomplete="off" placeholder="/path/to/your-model-folder" data-i18n-ph="importPh" />
+            <button id="import-browse" class="s-btn electron-only" type="button" data-i18n="importBrowse">Browse…</button>
+            <button id="import-scan" class="s-btn pri" type="button" data-i18n="importScan">Scan</button>
+          </div>
+          <span class="s-hint" data-i18n="importHelpShort">Needs a *.model3.json; a folder with several models lets you pick one.</span>
+        </div>
+        <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
+        <div id="import-candidates" class="s-card import-candidates" hidden></div>
+
+        <div id="import-result" class="import-result" hidden>
+          <div id="import-meta" class="import-meta"></div>
+          <div class="s-field">
+            <label for="import-name" data-i18n="importName">Character name</label>
+            <input id="import-name" class="s-inp" type="text" maxlength="60" spellcheck="false" autocomplete="off" />
+          </div>
+          <div class="s-field">
+            <span class="s-label" data-i18n="importMapping">Auto-mapping</span>
+            <div id="import-mapping" class="import-mapping"></div>
+          </div>
+          <label class="s-opt">
+            <input type="checkbox" id="import-ai" />
+            <span>
+              <b data-i18n="importAiTitle">Write personality and emotion descriptions with my AI</b>
+              <small data-i18n="importAiDesc">Uses the provider, key and model from the AI tab. Sends expression names only; falls back to the local mapping if it fails.</small>
+            </span>
+          </label>
+          <div class="s-sheet-actions">
+            <button id="import-add" class="s-btn pri s-wide" type="button" data-i18n="importAdd">Add character</button>
+            <button id="import-cancel" class="s-btn" type="button" data-i18n="importCancel">Cancel</button>
+          </div>
         </div>
       </div>
     </section>
-
-    <label data-i18n="provider">Provider</label>
-    <select id="provider">
-      <option value="free" data-i18n="free">Free ✨ (default)</option>
-      <option value="openai" data-i18n="openai">OpenAI-compatible</option>
-      <option value="anthropic" data-i18n="anthropic">Anthropic</option>
-      <option value="mock" data-i18n="mock">Mock (offline test)</option>
-    </select>
-
-    <div id="provider-fields">
-      <label data-i18n="baseUrl">API base URL</label>
-      <input id="base-url" type="text" spellcheck="false" placeholder="https://api.openai.com/v1" />
-
-      <label data-i18n="apiKey">API key</label>
-      <input id="api-key" type="password" spellcheck="false" placeholder="sk-…" />
-
-      <div class="row">
-        <button id="fetch-models" type="button" data-i18n="fetchModels">Fetch models</button>
-        <span id="api-status"></span>
-      </div>
-
-      <label><span data-i18n="model">Model</span> <small data-i18n="modelHint">(fetched from the API — or type one)</small></label>
-      <input id="model" list="model-list" type="text" spellcheck="false" placeholder="gpt-4o-mini / claude-sonnet-4-5…" />
-      <datalist id="model-list"></datalist>
-    </div>
-
-    <label data-i18n="mood">Mood (extra personality)</label>
-    <select id="mood">
-      <option value="normal" data-i18n="moodNormal">Normal</option>
-      <option value="happy" data-i18n="moodHappy">Happy</option>
-      <option value="sad" data-i18n="moodSad">Sad</option>
-      <option value="angry" data-i18n="moodAngry">Angry</option>
-      <option value="bored" data-i18n="moodBored">Bored</option>
-      <option value="hot" data-i18n="moodHot">Hot (in heat)</option>
-      <option value="sleepy" data-i18n="moodSleepy">Sleepy</option>
-      <option value="excited" data-i18n="moodExcited">Excited</option>
-    </select>
-
-    <label data-i18n="length">Answer length</label>
-    <select id="length">
-      <option value="short" data-i18n="lenShort">Short</option>
-      <option value="medium" data-i18n="lenMedium">Medium</option>
-      <option value="long" data-i18n="lenLong">Long</option>
-    </select>
-
-    <label data-i18n="view">View</label>
-    <select id="zoom">
-      <option value="full" data-i18n="viewFull">Full body</option>
-      <option value="half" data-i18n="viewHalf">Half body</option>
-      <option value="bust" data-i18n="viewBust">Bust up</option>
-      <option value="face" data-i18n="viewFace">Face close-up</option>
-    </select>
-
-    <label data-i18n="language">Language</label>
-    <select id="lang">
-      <option value="auto" data-i18n="langAuto">Auto (match user)</option>
-      <option value="en" data-i18n="langEn">English</option>
-      <option value="es" data-i18n="langEs">Español</option>
-      <option value="zh" data-i18n="langZh">中文</option>
-    </select>
-
-    <label data-i18n="watch" class="electron-only">Watch my screen</label>
-    <select id="watch" class="electron-only">
-      <option value="on" data-i18n="watchOn">On — comments on what you do</option>
-      <option value="off" data-i18n="watchOff">Off</option>
-    </select>
-
-    <p class="note" data-i18n="noteLive">Changes apply instantly in the companion window.</p>
   </div>
+
+  <div id="app-toast" class="s-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="settings.js"></script>
 </body>
