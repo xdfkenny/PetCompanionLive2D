@@ -38,12 +38,12 @@ All twelve character manifests in [`characters/`](characters/) rendered live in 
 
 ## Features
 
-- **Frameless transparent desktop shell** — Electron 33 always-on-top window with click-through chrome, drag-anywhere movement, auto-fading controls, and a separate live-synced settings window.
+- **Frameless transparent desktop shell** — Electron 33 always-on-top window with click-through chrome, drag-anywhere movement, auto-fading controls, and a separate live-synced tabbed settings window.
 - **Multi-provider AI proxy** — supports any **OpenAI-compatible** endpoint (OpenAI, DeepSeek, Moonshot, Ollama, one-api), **Anthropic**, an optional server-side `free` provider configured via environment variables, and a built-in **Mock** provider for offline testing.
 - **Emotion-driven Live2D controller** — parses `[emotion:<tag>]` tags from assistant replies and drives raw `.exp3.json` parameters per frame via `beforeModelUpdate` (working around `pixi-live2d-display`'s Cubism 4 expression bug), with an optional `defaultExpression` base layer for model watermark toggles.
 - **Screen vision (desktop mode)** — on-demand screen glance button and optional periodic screen watching (every 75 s) using multimodal models with an expanded token budget.
 - **Character & mood system** — JSON character manifests (`characters/*.json`) with portrait grids, automatic `preview.png` snapshot capture, mood overlays, reply length caps, camera zoom presets, and trilingual UI/reply support (English, Español, 中文).
-- **Bring your own Live2D model** — Settings → **Add your own Live2D model** takes a folder with a Cubism 4 `*.model3.json` (Browse… in the desktop app, or paste the path) and auto-maps it: expressions → emotions, hotkeys `1..9,0`, tap reactions, watermark/hide expression → always-on base, motion groups matched by name (or emotions synthesized from motions when there are none), plus name/id/preview. Optional AI enrichment (unchecked by default) reuses the chat provider / API key / model already configured to write personality + emotion descriptions, falling back to the local mapping if it fails.
+- **Bring your own Live2D model** — Settings → **Characters** → **Add your own model** opens a bottom sheet that takes a folder with a Cubism 4 `*.model3.json` (Browse… in the desktop app, or paste the path) and auto-maps it: expressions → emotions, hotkeys `1..9,0`, tap reactions, watermark/hide expression → always-on base, motion groups matched by name (or emotions synthesized from motions when there are none), plus name/id/preview. Optional AI enrichment (unchecked by default) reuses the chat provider / API key / model already configured to write personality + emotion descriptions, falling back to the local mapping if it fails.
 - **Portrait fallback mode** — when a Live2D binary is not installed (or fails to load), the companion opens as a bundled portrait card (`docs/screenshots/avatar-<id>.png`) instead of an error. Chat, starter prompts, emotion reactions and history all keep working, so a fresh clone is usable with zero model files (with the Mock provider it works fully offline).
 - **Persistent chat + history drawer** — conversations survive reloads per character (localStorage, last 24 turns) and can be reviewed or cleared in the slide-in history drawer (☰ button, Esc closes).
 - **Zero-dependency HTTP server** — `server.js` runs on bare Node.js 18+ with strict path-traversal containment on `/models/<id>/`, `/avatars/<id>.png` and static assets; `/api/health` reports how many models/portraits are available.
@@ -86,7 +86,7 @@ lib/live2d-import.js      model3/exp3/motion3/cdi3 scanner + deterministic expre
 characters/*.json         character manifests (built-ins + user-imported autoImported ones)
 public/
   index.html / style.css / main.js        main companion canvas, bubble, chat bar, expression controller
-  settings.html / settings.js             settings window: character grid, own-model import + optional AI enrichment
+  settings.html / settings.js             tabbed studio: Characters (hero, grid, import sheet), AI provider, Style
   vendor/                                 vendored pixi.js, pixi-live2d-display (cubism4), Cubism Core
 docs/screenshots/         desktop hero and per-avatar Live2D showcase captures
 test/
@@ -133,7 +133,7 @@ Live2D model binaries are not redistributed, so a fresh clone has none of them. 
 - the bundled character card is shown (cropped above the baked capture chrome) with a "Portrait preview" badge;
 - chat, quick starter prompts and `[emotion:tag]` reactions still work (the ring flashes with an emotion-derived colour);
 - selecting a provider such as **Mock (offline test)** gives a fully offline conversation;
-- the settings window marks each character as `Live2D` or `Portrait` and shows how many models are installed.
+- the settings window shows the active companion in a hero card (Live2D / Portrait fallback badge, emotion and hotkey counts) and marks each grid card with a status dot plus an accessible label.
 
 Drop the real model folder in place and reload — the Live2D stage replaces the portrait automatically.
 
@@ -142,13 +142,15 @@ Drop the real model folder in place and reload — the Live2D stage replaces the
 
 ### Bring your own Live2D model (Settings → auto-mapped)
 
+The settings window is split into three tabs: **Characters** (active companion hero, character grid, import sheet), **AI** (provider cards, base URL / key / model) and **Style** (mood, answer length, camera view, language).
+
 1. Download any Cubism 4 model folder (it must contain `*.model3.json`, its `.moc3`, textures, and optionally expressions/motions).
-2. Open the settings window → **Add your own Live2D model**.
+2. Open the settings window → **Characters** → **Add your own model** in the hero (or the **+ Add model** tile). Step 1 of the bottom sheet asks for the folder.
 3. In the desktop app press **Browse…** (native folder picker) or paste the folder path (or a `*.model3.json` file path) and press **Scan**.
    - A folder with several `*.model3.json` files shows a picker first.
-4. Review the preview: model file, expression / motion-group / texture counts, warnings, suggested name and the auto-mapped chips, e.g. `happy smile [1] ▸ Happy` (tag, expression, hotkey, matched motion group), `Always-on base: shuiyin`, tap reactions.
-5. Optionally tick **Use my AI settings above** to send just the expression names (+ current deterministic tags) to your configured chat provider/model and fill personality, speaking style, emotion tags and descriptions. It is unchecked by default; if the call fails or uses the Mock provider the local mapping is used instead.
-6. Press **Add character**. The manifest is written to `characters/<id>.json` (`autoImported: true`), the new card is selected and the settings window broadcasts the change so the companion loads it immediately. Imported characters can be removed again via `POST /api/characters/remove { "id": ... }` (built-ins are refused with 403).
+4. Step 2 of the sheet shows the review: model file, expression / motion-group / texture counts, warnings, suggested name and the auto-mapped chips, e.g. `happy smile [1] ▸ Happy` (tag, expression, hotkey, matched motion group), `Always-on base: shuiyin`, tap reactions.
+5. Optionally tick **Write personality and emotion descriptions with my AI** to send just the expression names (+ current deterministic tags) to the chat provider / key / model from the **AI** tab and fill personality, speaking style, emotion tags and descriptions. It is unchecked by default; if the call fails or uses the Mock provider the local mapping is used instead.
+6. Press **Add character**. The sheet closes, a toast confirms, and the new card is selected, scrolled into view and shown in the hero with a **Yours** pill. The manifest is written to `characters/<id>.json` (`autoImported: true`) and the settings window broadcasts the change so the companion loads it immediately. Imported characters can be removed again via `POST /api/characters/remove { "id": ... }` (built-ins are refused with 403).
 
 How the deterministic mapping works (`lib/live2d-import.js`, no API key needed):
 
