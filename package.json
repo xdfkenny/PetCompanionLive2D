@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "app": "electron .",
-    "test": "node --test test/server.test.js"
+    "test": "node --test test/server.test.js test/import.test.js"
   },
   "engines": {
     "node": ">=18"

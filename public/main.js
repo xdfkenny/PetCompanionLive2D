@@ -519,11 +519,37 @@ async function loadCharacter(id) {
     }
     wireDrawableControl(model, cfg);
     showBubble(greetingFor(cfg), true);
+    // user-imported models without a preview image get one captured automatically
+    if (!cfg.previewImage) capturePreview(cfg).catch((e) => console.warn('preview capture skipped:', e && e.message ? e.message : e));
   } catch (e) {
     console.warn('Live2D model load failed — using portrait mode:', e && e.message ? e.message : e);
     enterPortraitMode(cfg);
     showBubble(greetingFor(cfg), true);
   }
+}
+
+/* Snapshot the rendered stage into <modelDir>/preview.png (used by settings cards). */
+async function capturePreview(cfg) {
+  if (!app || !app.view || typeof app.view.toDataURL !== 'function') return;
+  await sleep(900);
+  const src = app.view;
+  const w = Math.min(320, src.width || 320);
+  const h = Math.max(1, Math.round(w * ((src.height || 480) / (src.width || 320))));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(src, 0, 0, w, h);
+  const dataUrl = c.toDataURL('image/png');
+  const r = await fetch('/api/characters/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: cfg.id, dataUrl }),
+  });
+  if (!r.ok) throw new Error('preview save HTTP ' + r.status);
+  const data = await r.json();
+  if (data && data.previewImage) cfg.previewImage = data.previewImage;
 }
 
 /* Fit the model to the window according to the selected camera preset. */
@@ -764,6 +790,21 @@ function toggleBaseExpression(name) {
   return !!exprCtl.base;
 }
 
+function playMotionGroup(name) {
+  const m = state.model;
+  if (!m || !name) return false;
+  try {
+    const defs = m.internalModel.settings.motions || {};
+    const list = defs[name];
+    if (!Array.isArray(list) || !list.length) return false;
+    m.motion(name, Math.floor(Math.random() * list.length), 3); // 3 = FORCE
+    return true;
+  } catch (e) {
+    console.warn('motion failed:', e);
+    return false;
+  }
+}
+
 function playRandomMotion() {
   const m = state.model;
   if (!m) return;
@@ -779,7 +820,8 @@ function playRandomMotion() {
 }
 
 /* Apply a character emotion (from characters/<id>.json).
-   Expressions are AI-driven only — the user cannot trigger them. */
+   Built-in characters drive expressions; imported models may also map a motion
+   group per emotion (auto-mapped from the model's Motions). */
 function applyEmotion(tag) {
   if (!state.char || !tag) return;
   const e = (state.char.emotions || []).find(
@@ -788,7 +830,7 @@ function applyEmotion(tag) {
   if (!e) return;
   if (!e.expression || e.expression === 'none') clearExpression();
   else setExpressionByName(e.expression);
-  playRandomMotion();
+  if (!(e.motion && playMotionGroup(e.motion))) playRandomMotion();
   reactPortrait(tag);
 }
 

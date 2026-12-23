@@ -43,6 +43,7 @@ All twelve character manifests in [`characters/`](characters/) rendered live in 
 - **Emotion-driven Live2D controller** — parses `[emotion:<tag>]` tags from assistant replies and drives raw `.exp3.json` parameters per frame via `beforeModelUpdate` (working around `pixi-live2d-display`'s Cubism 4 expression bug), with an optional `defaultExpression` base layer for model watermark toggles.
 - **Screen vision (desktop mode)** — on-demand screen glance button and optional periodic screen watching (every 75 s) using multimodal models with an expanded token budget.
 - **Character & mood system** — JSON character manifests (`characters/*.json`) with portrait grids, automatic `preview.png` snapshot capture, mood overlays, reply length caps, camera zoom presets, and trilingual UI/reply support (English, Español, 中文).
+- **Bring your own Live2D model** — Settings → **Add your own Live2D model** takes a folder with a Cubism 4 `*.model3.json` (Browse… in the desktop app, or paste the path) and auto-maps it: expressions → emotions, hotkeys `1..9,0`, tap reactions, watermark/hide expression → always-on base, motion groups matched by name (or emotions synthesized from motions when there are none), plus name/id/preview. Optional AI enrichment (unchecked by default) reuses the chat provider / API key / model already configured to write personality + emotion descriptions, falling back to the local mapping if it fails.
 - **Portrait fallback mode** — when a Live2D binary is not installed (or fails to load), the companion opens as a bundled portrait card (`docs/screenshots/avatar-<id>.png`) instead of an error. Chat, starter prompts, emotion reactions and history all keep working, so a fresh clone is usable with zero model files (with the Mock provider it works fully offline).
 - **Persistent chat + history drawer** — conversations survive reloads per character (localStorage, last 24 turns) and can be reviewed or cleared in the slide-in history drawer (☰ button, Esc closes).
 - **Zero-dependency HTTP server** — `server.js` runs on bare Node.js 18+ with strict path-traversal containment on `/models/<id>/`, `/avatars/<id>.png` and static assets; `/api/health` reports how many models/portraits are available.
@@ -79,15 +80,20 @@ graph LR
 electron/
   main.js                 Electron shell: transparent always-on-top window, IPC drag/close, single-instance lock
   preload.js              contextBridge API for window drag, close, and screen capture
-server.js                 zero-dependency Node server: static UI, /models/<id>/*, /api/chat, /api/models
-characters/*.json         character manifests (personality, speaking style, emotions, relative modelDir)
+server.js                 zero-dependency Node server: static UI, /models/<id>/*, /api/chat, /api/models,
+                          /api/models/scan, /api/models/import, /api/characters/remove, /api/characters/preview
+lib/live2d-import.js      model3/exp3/motion3/cdi3 scanner + deterministic expression→emotion/hotkey/motion mapping
+characters/*.json         character manifests (built-ins + user-imported autoImported ones)
 public/
   index.html / style.css / main.js        main companion canvas, bubble, chat bar, expression controller
-  settings.html / settings.js             separate settings window with character portrait grid
+  settings.html / settings.js             settings window: character grid, own-model import + optional AI enrichment
   vendor/                                 vendored pixi.js, pixi-live2d-display (cubism4), Cubism Core
 docs/screenshots/         desktop hero and per-avatar Live2D showcase captures
 test/
-  server.test.js          automated HTTP integration tests for characters, mock/OpenAI/Anthropic proxy, security
+  server.test.js          HTTP integration tests for characters, mock/OpenAI/Anthropic proxy, security, imports
+  import.test.js          scanner / mapping / overrides / import-remove API tests
+  fixtures/live2d-demo/   synthetic Cubism 4 model for tests (fake moc3, exp3/motion3/cdi3 JSON, preview)
+  fixtures/live2d-multi/  two-model folder for the "pick a model" flow
   stub-provider.js        standalone local fake OpenAI + Anthropic server on :9991
 DESIGN.md                 visual tokens, typography, and motion specification
 PRODUCT.md                product framing and UX constraints
@@ -134,7 +140,31 @@ Drop the real model folder in place and reload — the Live2D stage replaces the
 > [!TIP]
 > To enable the optional server-side `free` provider without exposing keys to the browser, set `FREE_PROVIDER_API_KEY` (and optionally `FREE_PROVIDER_BASE_URL` / `FREE_PROVIDER_MODEL`) in your environment before starting the server. Otherwise select **OpenAI-compatible**, **Anthropic**, or **Mock** in Settings.
 
-### Adding a Live2D model
+### Bring your own Live2D model (Settings → auto-mapped)
+
+1. Download any Cubism 4 model folder (it must contain `*.model3.json`, its `.moc3`, textures, and optionally expressions/motions).
+2. Open the settings window → **Add your own Live2D model**.
+3. In the desktop app press **Browse…** (native folder picker) or paste the folder path (or a `*.model3.json` file path) and press **Scan**.
+   - A folder with several `*.model3.json` files shows a picker first.
+4. Review the preview: model file, expression / motion-group / texture counts, warnings, suggested name and the auto-mapped chips, e.g. `happy smile [1] ▸ Happy` (tag, expression, hotkey, matched motion group), `Always-on base: shuiyin`, tap reactions.
+5. Optionally tick **Use my AI settings above** to send just the expression names (+ current deterministic tags) to your configured chat provider/model and fill personality, speaking style, emotion tags and descriptions. It is unchecked by default; if the call fails or uses the Mock provider the local mapping is used instead.
+6. Press **Add character**. The manifest is written to `characters/<id>.json` (`autoImported: true`), the new card is selected and the settings window broadcasts the change so the companion loads it immediately. Imported characters can be removed again via `POST /api/characters/remove { "id": ... }` (built-ins are refused with 403).
+
+How the deterministic mapping works (`lib/live2d-import.js`, no API key needed):
+
+| Source | Mapping |
+|---|---|
+| `FileReferences.Expressions[].Name` / file name | keyword lexicon (EN/ES/ZH: happy, sad, angry, surprised, shy/blush, wink, sleepy, love, confused, cool, scared, bored, thinking, …) → `tag` + English `desc`; unknown names become a slug tag `special_move` with `desc: expression "…"`; collisions get `_2` |
+| watermark/hide names (`shuiyin`, `watermark`, `logo`, `hide`, `去水印`, …) | not an emotion — becomes `defaultExpression` (always-on base expression, e.g. watermark hide) |
+| `neutral` / `normal` / `default` / `rest` names | `tag: "neutral"`, `useForAI: false` |
+| non-base expressions in order | `hotkeys` `1..9,0` → expression names; up to 4 in `tapExpressions` (click reactions; neutral expressions excluded) |
+| `FileReferences.Motions` group names | matched to an emotion by tag/keywords (e.g. `happy` ↔ `Happy`), stored as `emotion.motion` and played by `applyEmotion()`; `Idle`/`TapBody` skipped |
+| no expressions, but motion groups | emotions synthesized from non-idle motion groups (`expression: null`, `motion: group`) |
+| `preview.png` / `icon.png` / `<model>.png` … in the folder | used as the settings card preview; otherwise the companion captures the rendered stage after load and saves `preview.png` automatically |
+
+API: `POST /api/models/scan { path, modelFile? }` (read-only scan + proposed manifest), `POST /api/models/import { path, modelFile?, id?, name?, overrides? }` (validates overrides, writes the manifest), `POST /api/characters/remove { id }`, and Electron IPC `pickModelFolder`. The importer never writes to the model folder; it only reads it and adds `characters/<id>.json`.
+
+### Adding a Live2D model manually
 
 1. Drop your Cubism 4 model folder into `../models/<FolderName>/` alongside this directory.
 2. Copy any manifest in `characters/` (e.g., `characters/ellen.json`), set `id`, `modelDir`, `modelFile`, `personality`, and `emotions`, and reload — no server restart required.
@@ -145,7 +175,7 @@ Drop the real model folder in place and reload — the Live2D stage replaces the
 
 | Area | Command |
 |---|---|
-| API integration tests | `npm test` (`node --test test/server.test.js`) |
+| API + import tests | `npm test` (`node --test test/server.test.js test/import.test.js`) |
 | Syntax check | `node --check server.js && node --check electron/main.js && node --check electron/preload.js` |
 | Manual stub provider | `node test/stub-provider.js` (listens on `http://localhost:9991`) |
 

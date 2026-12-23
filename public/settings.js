@@ -49,6 +49,21 @@ const I18N = {
     fetching: 'Fetching models…',
     portrait: 'Portrait',
     charSummary: (ready, total) => `${ready} of ${total} Live2D models installed — the rest open in portrait mode.`,
+    importTitle: 'Add your own Live2D model', importTag: 'optional',
+    importHelp: 'Point to a folder with a Cubism 4 *.model3.json (plus its .moc3, textures, expressions and motions). Expressions, hotkeys and emotions are mapped automatically.',
+    importPh: '/path/to/your-model-folder', importBrowse: 'Browse…', importScan: 'Scan', importName: 'Character name',
+    importAdd: 'Add character', importCancel: 'Cancel',
+    importAi: 'Use my AI settings above (same API key/model) to write personality + emotion descriptions',
+    importScanning: 'Scanning model…', importNotFound: 'Path is required',
+    importPick: (n) => `Found ${n} models in this folder — pick one:`,
+    importInvalid: 'Scan failed: ', importSummary: (e, m, x) => `${e} expressions · ${m} motion groups · ${x} textures`,
+    importNoExpressions: 'No expressions found — emotions will be derived from motion groups.',
+    importBase: (name) => `Always-on base: ${name}`, importTap: (n) => `${n} tap reactions`,
+    importAdding: 'Adding…', importAdded: 'Added and selected — open the companion window to meet them:',
+    importErr: 'Import failed: ',
+    importAiWorking: 'Asking your AI for personality + descriptions…',
+    importAiSkipped: (msg) => `AI enrichment skipped (${msg}) — using the local mapping.`,
+    importBrowseOnly: 'Folder picker is only available in the desktop app — paste the path instead.',
   },
   es: {
     settings: 'Ajustes de IA', provider: 'Proveedor', free: 'Gratis ✨ (predeterminado)',
@@ -67,6 +82,21 @@ const I18N = {
     fetching: 'Obteniendo modelos…',
     portrait: 'Retrato',
     charSummary: (ready, total) => `${ready} de ${total} modelos Live2D instalados — el resto se abre en modo retrato.`,
+    importTitle: 'Añade tu propio modelo Live2D', importTag: 'opcional',
+    importHelp: 'Elige una carpeta con un *.model3.json de Cubism 4 (con su .moc3, texturas, expresiones y movimientos). Las expresiones, teclas rápidas y emociones se asignan automáticamente.',
+    importPh: '/ruta/a/tu-carpeta-de-modelo', importBrowse: 'Examinar…', importScan: 'Escanear', importName: 'Nombre del personaje',
+    importAdd: 'Añadir personaje', importCancel: 'Cancelar',
+    importAi: 'Usar mis ajustes de IA de arriba (misma clave API/modelo) para escribir personalidad + descripciones de emociones',
+    importScanning: 'Escaneando modelo…', importNotFound: 'Falta la ruta',
+    importPick: (n) => `Se encontraron ${n} modelos en la carpeta — elige uno:`,
+    importInvalid: 'Error al escanear: ', importSummary: (e, m, x) => `${e} expresiones · ${m} grupos de movimiento · ${x} texturas`,
+    importNoExpressions: 'No hay expresiones — las emociones saldrán de los grupos de movimiento.',
+    importBase: (name) => `Base siempre activa: ${name}`, importTap: (n) => `${n} reacciones al tocar`,
+    importAdding: 'Añadiendo…', importAdded: 'Añadido y seleccionado — abre la ventana compañera para conocerle:',
+    importErr: 'Error al importar: ',
+    importAiWorking: 'Pidiendo a tu IA personalidad + descripciones…',
+    importAiSkipped: (msg) => `Mejora con IA omitida (${msg}) — usando el mapeo local.`,
+    importBrowseOnly: 'El selector de carpetas solo está en la app de escritorio — pega la ruta.',
   },
   zh: {
     settings: 'AI 设置', provider: '提供商', free: '免费 ✨（默认）',
@@ -85,6 +115,21 @@ const I18N = {
     fetching: '正在获取模型…',
     portrait: '立绘',
     charSummary: (ready, total) => `已安装 ${ready}/${total} 个 Live2D 模型——其余以立绘模式打开。`,
+    importTitle: '添加你自己的 Live2D 模型', importTag: '可选',
+    importHelp: '选择包含 Cubism 4 *.model3.json 的文件夹（连同 .moc3、贴图、表情和动作）。表情、快捷键和情绪会自动映射。',
+    importPh: '/你的模型文件夹路径', importBrowse: '浏览…', importScan: '扫描', importName: '角色名称',
+    importAdd: '添加角色', importCancel: '取消',
+    importAi: '使用上方 AI 设置（同一 API 密钥/模型）生成性格和情绪描述',
+    importScanning: '正在扫描模型…', importNotFound: '需要路径',
+    importPick: (n) => `找到 ${n} 个模型——请选择：`,
+    importInvalid: '扫描失败：', importSummary: (e, m, x) => `${e} 个表情 · ${m} 个动作组 · ${x} 张贴图`,
+    importNoExpressions: '未找到表情——情绪将根据动作组生成。',
+    importBase: (name) => `常驻基础表情：${name}`, importTap: (n) => `${n} 个点击反应`,
+    importAdding: '正在添加…', importAdded: '已添加并选中——打开同伴窗口看看吧：',
+    importErr: '导入失败：',
+    importAiWorking: '正在请求 AI 生成性格与描述…',
+    importAiSkipped: (msg) => `已跳过 AI 增强（${msg}）——使用本地映射。`,
+    importBrowseOnly: '文件夹选择器仅在桌面应用中可用——请直接粘贴路径。',
   },
 };
 
@@ -100,6 +145,11 @@ function applyI18n() {
     const k = el.getAttribute('data-i18n');
     const v = t[k] != null ? t[k] : I18N.en[k];
     if (typeof v !== 'function' && v != null) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+    const k = el.getAttribute('data-i18n-ph');
+    const v = t[k] != null ? t[k] : I18N.en[k];
+    if (typeof v !== 'function' && v != null) el.placeholder = v;
   });
 }
 
@@ -119,6 +169,7 @@ async function buildCharGrid() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'char-card' + (settings.character === c.id ? ' active' : '');
+    card.dataset.id = c.id;
     const img = document.createElement('img');
     img.src = c.previewUrl || c.portraitUrl || ('/avatars/' + encodeURIComponent(c.id) + '.png');
     img.alt = c.name || c.id;
@@ -141,6 +192,7 @@ async function buildCharGrid() {
     card.appendChild(name);
     card.addEventListener('click', () => {
       settings.character = c.id;
+      window.__selectedCharacter = c.id;
       localStorage.setItem(SKEY, JSON.stringify(settings));
       grid.querySelectorAll('.char-card').forEach((el) => el.classList.remove('active'));
       card.classList.add('active');
@@ -148,6 +200,244 @@ async function buildCharGrid() {
     });
     grid.appendChild(card);
   }
+}
+
+/* ---------------- bring your own Live2D model ---------------- */
+
+let importState = null; // { path, modelFile, scan, proposed }
+
+function el(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined && text !== null) n.textContent = text;
+  return n;
+}
+
+function setImportStatus(text, kind) {
+  const s = $('#import-status');
+  if (!s) return;
+  s.textContent = text || '';
+  s.className = 'import-status' + (kind ? ' ' + kind : '');
+}
+
+function resetImport(keepPath) {
+  importState = null;
+  const res = $('#import-result');
+  if (res) res.hidden = true;
+  const cand = $('#import-candidates');
+  if (cand) { cand.hidden = true; cand.textContent = ''; }
+  if (!keepPath) { const p = $('#import-path'); if (p) p.value = ''; }
+}
+
+function renderCandidates(candidates, path) {
+  const box = $('#import-candidates');
+  box.textContent = '';
+  box.hidden = false;
+  const sel = el('select');
+  sel.id = 'import-candidate';
+  sel.setAttribute('aria-label', 'Model file');
+  for (const c of candidates) {
+    const o = el('option', '', c);
+    o.value = c;
+    sel.appendChild(o);
+  }
+  const btn = el('button', 'import-btn primary', tt('importScan'));
+  btn.type = 'button';
+  btn.addEventListener('click', () => scanImport(path, sel.value));
+  box.appendChild(sel);
+  box.appendChild(btn);
+}
+
+async function scanImport(pathOverride, modelFile) {
+  const input = $('#import-path');
+  const p = String(pathOverride !== undefined && pathOverride !== null ? pathOverride : (input.value || '')).trim();
+  if (p) input.value = p;
+  if (!p) { setImportStatus(tt('importNotFound'), 'err'); return; }
+  setImportStatus(tt('importScanning'));
+  const btn = $('#import-scan');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/api/models/scan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: p, modelFile: modelFile || undefined }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      resetImport(true);
+      setImportStatus(tt('importInvalid') + (data.error || ('HTTP ' + r.status)), 'err');
+      return;
+    }
+    if (data.needPick) {
+      importState = null;
+      $('#import-result').hidden = true;
+      renderCandidates(data.candidates || [], p);
+      setImportStatus(tt('importPick', (data.candidates || []).length));
+      return;
+    }
+    $('#import-candidates').hidden = true;
+    importState = { path: p, modelFile: data.scan.modelFile, scan: data.scan, proposed: data.proposed };
+    renderImportPreview();
+    setImportStatus('');
+  } catch (e) {
+    resetImport(true);
+    setImportStatus(tt('importInvalid') + e.message, 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderImportPreview() {
+  if (!importState) return;
+  const { scan, proposed } = importState;
+  const meta = $('#import-meta');
+  meta.textContent = '';
+  meta.appendChild(el('div', '', scan.modelFile));
+  meta.appendChild(el('div', '', tt('importSummary', scan.expressions.length, scan.motionGroups.length, scan.textures)));
+  if (scan.warnings && scan.warnings.length) meta.appendChild(el('div', 'import-warn', scan.warnings.slice(0, 4).join(' · ')));
+
+  $('#import-name').value = proposed.name || '';
+
+  const map = $('#import-mapping');
+  map.textContent = '';
+  const emotions = proposed.emotions || [];
+  if (!emotions.length) map.appendChild(el('span', 'import-warn', tt('importNoExpressions')));
+  const hotkeys = proposed.hotkeys || {};
+  for (const e of emotions) {
+    const key = Object.keys(hotkeys).find((k) => hotkeys[k] === e.expression);
+    const chip = el('span', 'map-chip' + (e.motion ? ' motion' : ''));
+    chip.appendChild(el('b', '', e.tag));
+    chip.appendChild(document.createTextNode(' ' + (e.expression || e.motion || '')));
+    if (key) chip.appendChild(document.createTextNode(' [' + key + ']'));
+    if (e.motion) chip.appendChild(document.createTextNode(' ▸ ' + e.motion));
+    chip.title = e.desc || '';
+    map.appendChild(chip);
+  }
+  if (proposed.defaultExpression) map.appendChild(el('span', 'map-chip base', tt('importBase', proposed.defaultExpression)));
+  if (proposed.tapExpressions && proposed.tapExpressions.length) map.appendChild(el('span', 'map-chip', tt('importTap', proposed.tapExpressions.length)));
+
+  $('#import-result').hidden = false;
+}
+
+function parseAIJson(text) {
+  const s = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const a = s.indexOf('{');
+  const b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('AI reply was not JSON');
+  return JSON.parse(s.slice(a, b + 1));
+}
+
+/* Optional AI enrichment: reuses the provider / API key / model configured above.
+   Only expression names and deterministic tags are sent; nothing else leaves the app. */
+async function aiEnrich(proposed) {
+  const provider = $('#provider').value;
+  if (provider === 'mock') throw new Error('Mock provider cannot write descriptions');
+  const exprEmotions = (proposed.emotions || []).filter((e) => e.expression);
+  if (!exprEmotions.length) throw new Error('no expressions to describe');
+  const names = exprEmotions.map((e) => e.expression);
+  const system = 'You write metadata for a Live2D desktop companion. Reply with ONLY minified JSON (no markdown, no prose). ' +
+    'Schema: {"personality":"1-3 sentences","speakingStyle":"1-2 sentences","emotions":{"<expressionName>":{"tag":"short_snake_case_tag","desc":"short English description for an AI to act out"}}}. ' +
+    'Use exactly these expressionName keys: ' + JSON.stringify(names) + '. ' +
+    'Existing deterministic tags (you may improve them): ' + JSON.stringify(Object.fromEntries(exprEmotions.map((e) => [e.expression, e.tag]))) + '. ' +
+    'Tags must be unique lowercase snake_case. Do not add or remove expression keys.';
+  const isFree = provider === 'free';
+  const payload = {
+    provider,
+    baseUrl: isFree ? '' : $('#base-url').value.trim(),
+    apiKey: isFree ? '' : $('#api-key').value.trim(),
+    model: isFree ? '' : $('#model').value.trim(),
+    system,
+    messages: [{ role: 'user', content: 'Character name: ' + (proposed.name || 'Companion') + '. Write the JSON now.' }],
+    maxTokens: 700,
+    temperature: 0.4,
+  };
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  const j = parseAIJson(data.text);
+  const ov = {};
+  if (typeof j.personality === 'string' && j.personality.trim()) ov.personality = j.personality.trim();
+  if (typeof j.speakingStyle === 'string' && j.speakingStyle.trim()) ov.speakingStyle = j.speakingStyle.trim();
+  if (j.emotions && typeof j.emotions === 'object' && !Array.isArray(j.emotions)) {
+    const map = {};
+    for (const e of exprEmotions) {
+      const patch = j.emotions[e.expression];
+      if (!patch || typeof patch !== 'object') continue;
+      const p = {};
+      if (typeof patch.tag === 'string' && patch.tag.trim()) p.tag = patch.tag.trim();
+      if (typeof patch.desc === 'string' && patch.desc.trim()) p.desc = patch.desc.trim();
+      if (Object.keys(p).length) map[e.expression] = p;
+    }
+    if (Object.keys(map).length) ov.emotions = map;
+  }
+  if (!ov.personality && !ov.speakingStyle && !ov.emotions) throw new Error('AI reply had no usable fields');
+  return ov;
+}
+
+async function addImportedCharacter() {
+  if (!importState) return;
+  const addBtn = $('#import-add');
+  addBtn.disabled = true;
+  try {
+    let overrides;
+    if ($('#import-ai').checked) {
+      setImportStatus(tt('importAiWorking'));
+      try { overrides = await aiEnrich(importState.proposed); }
+      catch (e) { setImportStatus(tt('importAiSkipped', e.message)); }
+    }
+    if (!overrides) setImportStatus(tt('importAdding'));
+    const name = ($('#import-name').value || '').trim();
+    const r = await fetch('/api/models/import', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path: importState.path, modelFile: importState.modelFile,
+        id: importState.proposed.id, name: name || undefined, overrides,
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    const ch = data.character;
+    settings.character = ch.id;
+    window.__selectedCharacter = ch.id;
+    localStorage.setItem(SKEY, JSON.stringify(settings));
+    if (channel) channel.postMessage({ type: 'settings-updated' });
+    resetImport(true);
+    await buildCharGrid();
+    setImportStatus(tt('importAdded') + ' ' + (ch.name || ch.id), 'ok');
+    const grid = $('#char-grid');
+    grid.querySelectorAll('.char-card').forEach((c) => c.classList.toggle('active', c.dataset.id === ch.id));
+    const card = Array.from(grid.querySelectorAll('.char-card')).find((c) => c.dataset.id === ch.id);
+    if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    setImportStatus(tt('importErr') + e.message, 'err');
+  } finally {
+    if (addBtn) addBtn.disabled = false;
+  }
+}
+
+async function browseImport() {
+  if (!window.vtuberDesktop || !window.vtuberDesktop.pickModelFolder) {
+    setImportStatus(tt('importBrowseOnly'), 'err');
+    return;
+  }
+  const p = await window.vtuberDesktop.pickModelFolder();
+  if (!p) return;
+  $('#import-path').value = p;
+  await scanImport(p);
+}
+
+function wireImport() {
+  const browse = $('#import-browse');
+  const scan = $('#import-scan');
+  const add = $('#import-add');
+  const cancel = $('#import-cancel');
+  if (browse) browse.addEventListener('click', browseImport);
+  if (scan) scan.addEventListener('click', () => scanImport());
+  if (add) add.addEventListener('click', addImportedCharacter);
+  if (cancel) cancel.addEventListener('click', () => { resetImport(true); setImportStatus(''); });
+  const pathInput = $('#import-path');
+  if (pathInput) pathInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); scanImport(); }
+  });
 }
 
 /* ---------------- providers / model list ---------------- */
@@ -199,6 +489,10 @@ async function fetchModels() {
 /* ---------------- init ---------------- */
 
 function init() {
+  if (navigator.userAgent.includes('Electron')) {
+    document.documentElement.classList.add('electron');
+    document.body.classList.add('electron');
+  }
   $('#provider').value = settings.provider || 'free';
   if ($('#provider').selectedIndex < 0) $('#provider').value = 'free';
   $('#base-url').value = settings.baseUrl ?? DEFAULT_BASES[$('#provider').value] ?? '';
@@ -232,6 +526,7 @@ function init() {
     save();
   });
   $('#fetch-models').addEventListener('click', fetchModels);
+  wireImport();
 
   buildCharGrid();
 }
