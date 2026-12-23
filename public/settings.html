@@ -15,6 +15,32 @@
     <p id="char-summary" class="char-summary"></p>
     <div id="char-grid"></div>
 
+    <section class="import-box" aria-labelledby="import-title">
+      <div class="import-head">
+        <h2 id="import-title" data-i18n="importTitle">Add your own Live2D model</h2>
+        <span class="import-tag" data-i18n="importTag">optional</span>
+      </div>
+      <p class="import-help" data-i18n="importHelp">Point to a folder with a Cubism 4 *.model3.json (plus its .moc3, textures, expressions and motions). Expressions, hotkeys and emotions are mapped automatically.</p>
+      <div class="import-row">
+        <input id="import-path" type="text" spellcheck="false" autocomplete="off" placeholder="/path/to/your-model-folder" data-i18n-ph="importPh" aria-label="Model folder path" />
+        <button id="import-browse" type="button" class="import-btn electron-only" data-i18n="importBrowse">Browse…</button>
+        <button id="import-scan" type="button" class="import-btn primary" data-i18n="importScan">Scan</button>
+      </div>
+      <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
+      <div id="import-candidates" class="import-candidates" hidden></div>
+      <div id="import-result" class="import-result" hidden>
+        <div id="import-meta" class="import-meta"></div>
+        <label class="import-label" for="import-name" data-i18n="importName">Character name</label>
+        <input id="import-name" type="text" maxlength="60" spellcheck="false" autocomplete="off" />
+        <div id="import-mapping" class="import-mapping"></div>
+        <label class="import-check"><input type="checkbox" id="import-ai" /> <span data-i18n="importAi">Use my AI settings above (same API key/model) to write personality + emotion descriptions</span></label>
+        <div class="import-actions">
+          <button id="import-add" type="button" class="import-btn primary" data-i18n="importAdd">Add character</button>
+          <button id="import-cancel" type="button" class="import-btn" data-i18n="importCancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+
     <label data-i18n="provider">Provider</label>
     <select id="provider">
       <option value="free" data-i18n="free">Free ✨ (default)</option>

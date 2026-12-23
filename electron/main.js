@@ -7,7 +7,7 @@
  * real cursor and moves the window (classic desktop-pet pattern).
  */
 
-const { app, BrowserWindow, ipcMain, screen, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, desktopCapturer, dialog } = require('electron');
 const path = require('path');
 const { server, PORT } = require(path.join(__dirname, '..', 'server.js'));
 
@@ -54,6 +54,14 @@ if (!gotLock) {
     return src.thumbnail.toDataURL('image/jpeg', 0.6);
   });
   ipcMain.on('close-window', () => { if (win) win.close(); });
+  ipcMain.handle('pick-model-folder', async () => {
+    const result = await dialog.showOpenDialog(win || undefined, {
+      title: 'Choose a Live2D model folder',
+      buttonLabel: 'Use this folder',
+      properties: ['openDirectory'],
+    });
+    return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+  });
 
   function createWindow() {
     win = new BrowserWindow({

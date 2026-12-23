@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('vtuberDesktop', {
   dragEnd: () => ipcRenderer.send('drag-end'),
   close: () => ipcRenderer.send('close-window'),
   captureScreen: () => ipcRenderer.invoke('capture-screen'),
+  pickModelFolder: () => ipcRenderer.invoke('pick-model-folder'),
 });

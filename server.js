@@ -15,6 +15,7 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const live2dImport = require('./lib/live2d-import');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -385,6 +386,21 @@ async function chatCompletion(opts) {
   return (j.choices?.[0]?.message?.content || '').trim();
 }
 
+/* ---------------- bring-your-own-model import ---------------- */
+
+function toModelDir(absDir) {
+  const rel = path.relative(ROOT, absDir);
+  if (!rel) return '.';
+  if (path.isAbsolute(rel)) return absDir; // different drive (Windows) — keep absolute
+  return rel.split(path.sep).join('/');
+}
+
+function publicScan(scan) {
+  const out = { ...scan };
+  delete out.dir;
+  return out;
+}
+
 /* ---------------- http server ---------------- */
 
 const server = http.createServer(async (req, res) => {
@@ -421,6 +437,69 @@ const server = http.createServer(async (req, res) => {
       if (!isInside(path.resolve(SHOT_DIR), abs)) return sendJSON(res, 403, { error: 'forbidden' });
       if (await serveFile(res, abs)) return;
       return sendJSON(res, 404, { error: 'portrait not found' });
+    }
+
+    // ---- API: scan a local Live2D model folder (no files are written) ----
+    if (p === '/api/models/scan' && req.method === 'POST') {
+      let body;
+      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: 'invalid JSON body' }); }
+      try {
+        const scan = live2dImport.scanModel(body.path, { modelFile: body.modelFile });
+        const proposed = live2dImport.buildCharacterManifest(scan, { id: scan.suggestedId, name: scan.name });
+        proposed.modelDir = toModelDir(scan.dir);
+        return sendJSON(res, 200, { ok: true, scan: publicScan(scan), proposed });
+      } catch (e) {
+        if (e.extra && e.extra.needPick) {
+          return sendJSON(res, 200, { ok: true, needPick: true, candidates: e.extra.candidates });
+        }
+        return sendJSON(res, e.status || 400, { error: e.message, ...(e.extra || {}) });
+      }
+    }
+
+    // ---- API: import a local Live2D model as a new character manifest ----
+    if (p === '/api/models/import' && req.method === 'POST') {
+      let body;
+      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: 'invalid JSON body' }); }
+      try {
+        const scan = live2dImport.scanModel(body.path, { modelFile: body.modelFile });
+        const chars = await loadCharacters();
+        const ids = new Set(chars.map((c) => c.id));
+        let id = live2dImport.slugify(body.id || scan.suggestedId) || 'custom-model';
+        if (ids.has(id)) {
+          let n = 2;
+          while (ids.has(`${id}-${n}`)) n++;
+          id = `${id}-${n}`;
+        }
+        const name = String(body.name || scan.name || 'My Companion').trim().slice(0, 60) || 'My Companion';
+        const manifest = live2dImport.buildCharacterManifest(scan, { id, name });
+        manifest.modelDir = toModelDir(scan.dir);
+        manifest.modelFile = scan.modelFile;
+        live2dImport.applyOverrides(manifest, body.overrides);
+        await fsp.writeFile(path.join(CHAR_DIR, `${id}.json`), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+        return sendJSON(res, 200, {
+          ok: true,
+          character: enrichCharacter(manifest),
+          summary: { expressions: scan.expressions.length, motionGroups: scan.motionGroups.length, warnings: scan.warnings }
+        });
+      } catch (e) {
+        return sendJSON(res, e.status || 400, { error: e.message, ...(e.extra || {}) });
+      }
+    }
+
+    // ---- API: remove an imported character (built-ins are protected) ----
+    if (p === '/api/characters/remove' && req.method === 'POST') {
+      let body;
+      try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: 'invalid JSON body' }); }
+      const id = String(body.id || '');
+      if (!/^[a-z0-9_-]+$/i.test(id)) return sendJSON(res, 400, { error: 'invalid character id' });
+      const chars = await loadCharacters();
+      const cfg = chars.find((c) => c.id === id);
+      if (!cfg) return sendJSON(res, 404, { error: `unknown character "${id}"` });
+      if (cfg.autoImported !== true) return sendJSON(res, 403, { error: 'built-in characters cannot be removed' });
+      const target = path.join(CHAR_DIR, `${id}.json`);
+      if (!isInside(path.resolve(CHAR_DIR), path.resolve(target))) return sendJSON(res, 403, { error: 'forbidden' });
+      await fsp.unlink(target);
+      return sendJSON(res, 200, { ok: true, removed: id });
     }
 
     // ---- API: fetch model list from provider ----
