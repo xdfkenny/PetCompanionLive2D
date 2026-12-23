@@ -7,17 +7,24 @@
  * real cursor and moves the window (classic desktop-pet pattern).
  */
 
-const { app, BrowserWindow, ipcMain, screen, desktopCapturer, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, desktopCapturer, dialog, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const { server, PORT } = require(path.join(__dirname, '..', 'server.js'));
 
 const APP_URL = `http://localhost:${PORT}`;
+const APP_ICON_PATH = path.join(__dirname, 'icons', 'app-icon.png');
+const TRAY_ICON_PATH = path.join(
+  __dirname,
+  'icons',
+  process.platform === 'darwin' ? 'tray-iconTemplate.png' : 'tray-icon.png'
+);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
   let win = null;
+  let tray = null;
   let drag = null;
 
   ipcMain.on('drag-start', () => {
@@ -75,6 +82,7 @@ if (!gotLock) {
       resizable: true,
       alwaysOnTop: true,
       autoHideMenuBar: true,
+      icon: APP_ICON_PATH,
       backgroundColor: '#00000000',
       webPreferences: {
         contextIsolation: true,
@@ -121,6 +129,44 @@ if (!gotLock) {
     win.on('closed', () => { win = null; });
   }
 
+  function createTray() {
+    const trayImage = nativeImage.createFromPath(TRAY_ICON_PATH);
+    if (trayImage.isEmpty()) {
+      console.warn('[electron] tray icon missing or unreadable:', TRAY_ICON_PATH);
+      return;
+    }
+    if (process.platform === 'darwin') {
+      trayImage.setTemplateImage(true);
+    }
+    tray = new Tray(trayImage);
+    tray.setToolTip('PetCompanionLive2D');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      {
+        label: 'Show Companion',
+        click: () => {
+          if (!win) {
+            createWindow();
+            return;
+          }
+          if (win.isMinimized()) win.restore();
+          win.show();
+          win.focus();
+        },
+      },
+      { type: 'separator' },
+      { label: 'Quit', click: () => app.quit() },
+    ]));
+    tray.on('click', () => {
+      if (!win) {
+        createWindow();
+        return;
+      }
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    });
+  }
+
   app.on('second-instance', () => {
     if (win) {
       if (win.isMinimized()) win.restore();
@@ -129,14 +175,25 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    if (process.platform === 'darwin' && app.dock) {
+      app.dock.setIcon(APP_ICON_PATH);
+    }
     server.listen(PORT, () => {
       console.log(`[electron] app server on ${APP_URL}`);
     });
     createWindow();
+    createTray();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+  });
+
+  app.on('before-quit', () => {
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
   });
 
   app.on('window-all-closed', () => app.quit());

@@ -630,7 +630,7 @@ body.settings-page.sheet-open .s-scroll { overflow: hidden; }
   box-shadow: 0 10px 26px -10px rgba(109, 124, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #fff;
 }
-.s-mark svg { width: 21px; height: 21px; }
+.s-mark svg { width: 24px; height: 24px; }
 .s-brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
 .s-brand-sub { margin-top: 1px; font-size: 11px; color: #6b7594; letter-spacing: 0.02em; }
 .s-chip {

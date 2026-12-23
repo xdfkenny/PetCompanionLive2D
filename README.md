@@ -1,4 +1,10 @@
-# PetCompanionLive2D
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/pet-wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/brand/pet-wordmark-light.svg" />
+    <img src="public/brand/pet-wordmark-dark.svg" width="540" alt="PetCompanionLive2D" />
+  </picture>
+</p>
 
 <p align="center">
   <a href="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/PetCompanionLive2D/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -78,8 +84,9 @@ graph LR
 
 ```text
 electron/
-  main.js                 Electron shell: transparent always-on-top window, IPC drag/close, single-instance lock
+  main.js                 Electron shell: transparent always-on-top window, tray/dock icons, IPC drag/close, single-instance lock
   preload.js              contextBridge API for window drag, close, and screen capture
+  icons/                  rasterized app icon and tray icons (generated from public/brand/)
 server.js                 zero-dependency Node server: static UI, /models/<id>/*, /api/chat, /api/models,
                           /api/models/scan, /api/models/import, /api/characters/remove, /api/characters/preview
 lib/live2d-import.js      model3/exp3/motion3/cdi3 scanner + deterministic expression→emotion/hotkey/motion mapping
@@ -87,6 +94,7 @@ characters/*.json         character manifests (built-ins + user-imported autoImp
 public/
   index.html / style.css / main.js        main companion canvas, bubble, chat bar, expression controller
   settings.html / settings.js             tabbed studio: Characters (hero, grid, import sheet), AI provider, Style
+  brand/                                  SVG logo kit (dark/light icons, mono mark, favicon, dark/light wordmarks)
   vendor/                                 vendored pixi.js, pixi-live2d-display (cubism4), Cubism Core
 docs/screenshots/         desktop hero and per-avatar Live2D showcase captures
 test/
