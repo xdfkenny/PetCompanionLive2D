@@ -103,8 +103,6 @@ test/
   fixtures/live2d-demo/   synthetic Cubism 4 model for tests (fake moc3, exp3/motion3/cdi3 JSON, preview)
   fixtures/live2d-multi/  two-model folder for the "pick a model" flow
   stub-provider.js        standalone local fake OpenAI + Anthropic server on :9991
-DESIGN.md                 visual tokens, typography, and motion specification
-PRODUCT.md                product framing and UX constraints
 LICENSE                   MIT License for application source code (third-party notices below)
 run.bat / start.bat / start-browser.bat   Windows launchers
 ```
@@ -220,13 +218,6 @@ API: `POST /api/models/scan { path, modelFile? }` (read-only scan + proposed man
 - **[pixi-live2d-display](https://github.com/guansss/pixi-live2d-display)** (`public/vendor/pixi-live2d-display-cubism4.min.js`): MIT License.
 - **[Live2D Cubism SDK Core](https://www.live2d.com/en/sdk/license/)** (`public/vendor/live2dcubismcore.min.js`): © Live2D Inc. — subject to the Live2D Proprietary Software License Agreement.
 - **[Electron](https://www.electronjs.org/)**: MIT License.
-
----
-
-## Documentation
-
-- [`DESIGN.md`](DESIGN.md) — color palette, scrims, typography, and motion tokens.
-- [`PRODUCT.md`](PRODUCT.md) — interaction model and companion behavior rules.
 
 ---
 
